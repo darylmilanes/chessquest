@@ -61,25 +61,14 @@ button:disabled{opacity:.65;cursor:default}
 .stars:before,.stars:after{content:' ✦ '}
 @keyframes cheer{0%{opacity:0;transform:translate(-50%,15px) scale(.75)}20%,65%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-24px)}}
 @keyframes warning{50%{box-shadow:inset 0 0 0 5px #be214f}}
-#intro:not([hidden]){position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:white;background:radial-gradient(circle,#8449d2,#38166e);animation:welcome 2s both;pointer-events:none}
-#intro img{width:124px;animation:castle .85s both}
-#intro strong{font-size:36px;animation:castle .72s .13s both}
-@keyframes castle{0%{opacity:0;transform:translateY(26px) scale(.72)}70%{transform:translateY(-4px) scale(1.05)}100%{opacity:1;transform:none}}
-@keyframes welcome{0%,70%{opacity:1}100%{opacity:0}}
-@media(prefers-reduced-motion:reduce){#intro img,#intro strong,.board .danger{animation:none}.event{animation:none;transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){.board .danger{animation:none}.event{animation:none;transform:translateX(-50%)}}
 .note>svg{width:48px;height:48px}
-#intro:not([hidden]){pointer-events:auto}
 .hero{background:linear-gradient(115deg,#35156f,#6127ad 58%,#530d86)}
 .hero img{position:absolute;z-index:-1;right:-6%;top:50%;transform:translateY(-50%);width:min(60%,260px);height:118%;object-fit:cover;object-position:50% 42%;-webkit-mask-image:linear-gradient(to right,transparent 1%,#0003 18%,#000b 34%,black 53%);mask-image:linear-gradient(to right,transparent 1%,#0003 18%,#000b 34%,black 53%)}
 .special{justify-content:flex-start;width:100%;margin:10px 0;padding:6px 15px;gap:14px}
 .special svg{width:38px;height:38px}
 .warn{background:#fff1cd;color:#723810;animation:nudge .3s}
 @keyframes nudge{30%{transform:translateX(-4px)}70%{transform:translateX(3px)}}
-.guards{display:flex;gap:7px;margin-top:-45px;z-index:1}
-.guards svg{width:58px;height:58px;animation:guard .75s .26s both;--entry:-95px}
-.guards svg:nth-child(2){--entry:0px;animation-delay:.45s;align-self:flex-end;width:46px}
-.guards svg:last-child{--entry:95px}
-@keyframes guard{from{opacity:0;transform:translate(var(--entry),32px)}65%{transform:translateY(-7px)}80%{transform:translateY(2px)}to{opacity:1;transform:none}}
 .finale{position:fixed;inset:0;z-index:18;display:grid;place-items:center;overflow:hidden;text-align:center;background:radial-gradient(circle,#743bc6,#240947ed);color:white;animation:curtain 3.4s both;--accent:#ffdc64}
 .finale.tie{background:radial-gradient(circle,#287999,#182050ef);--accent:#bffaff}
 .finale section{position:relative;z-index:2;animation:coronation .85s both}
@@ -95,4 +84,44 @@ button:disabled{opacity:.65;cursor:default}
 @keyframes spin{to{transform:rotate(1turn)}}
 @keyframes curtain{0%,100%{opacity:0}10%,86%{opacity:1}}
 @keyframes coronation{from{transform:scale(.42) translateY(60px);opacity:0}65%{transform:scale(1.08)}to{transform:none;opacity:1}}
-@media(prefers-reduced-motion:reduce){.guards svg,.warn,.finale section{animation:none}.rays,.finale span{display:none}}
+@media(prefers-reduced-motion:reduce){.warn,.finale section{animation:none}.rays,.finale span{display:none}}
+
+/* A single shared transparent image, revealed in three independent layers. */
+#intro:not([hidden]){
+ --size:min(94vw,74svh,570px);
+ position:fixed;inset:0;overflow:hidden;z-index:20;isolation:isolate;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;
+ background:radial-gradient(ellipse at 50% 47%,#9655dc,#451587 45%,#17082e 89%);
+ animation:welcome 3.2s both;touch-action:manipulation
+}
+#intro:before{
+ content:'';position:absolute;width:180vmax;aspect-ratio:1;z-index:-1;
+ background:repeating-conic-gradient(#ffe8aa19 0deg 9deg,transparent 9deg 22.5deg);
+ animation:spin 26s linear infinite
+}
+#intro .fort{
+ width:calc(var(--size)*.58);aspect-ratio:1;
+ -webkit-mask-image:radial-gradient(ellipse 51% 58%,black 61%,transparent);
+ mask-image:radial-gradient(ellipse 51% 58%,black 61%,transparent);
+ animation:fortress .65s both
+}
+.guards{
+ position:relative;width:var(--size);aspect-ratio:3/2;margin-top:calc(var(--size)*-.22);
+ filter:drop-shadow(0 8px 6px #18052980)
+}
+.guards img{position:absolute;inset:0;width:100%;animation:stand .65s .38s both;--entry:-30%}
+.guards img:first-child{clip-path:polygon(0 0,33% 0,33% 58%,30% 67%,30% 100%,0 100%)}
+.guards img:nth-child(2){clip-path:polygon(33% 0,66% 0,66% 100%,30% 100%,30% 67%,33% 58%);animation:royal .7s .84s both}
+.guards img:nth-child(3){clip-path:inset(0 0 0 66%);--entry:30%;animation-delay:.52s}
+.spark{position:absolute;left:49.7%;top:63%;width:19%;aspect-ratio:1;background:white;clip-path:polygon(50% 0,55% 45%,100% 50%,55% 55%,50% 100%,45% 55%,0 50%,45% 45%);animation:glint .76s 1.45s both}
+#intro strong{font-size:calc(var(--size)*.147);line-height:1;color:#ffdf80;text-shadow:0 3px #954825,0 6px #210c40;animation:titleIn .54s 1.15s both}
+@keyframes fortress{from{opacity:0;transform:scale(.75)}}
+@keyframes stand{from{opacity:0;transform:translateX(var(--entry))}75%{transform:translateY(-2%)}to{opacity:1;transform:none}}
+@keyframes royal{from{opacity:0;transform:translateY(-20%)}70%{transform:translateY(1%)}to{opacity:1;transform:none}}
+@keyframes glint{0%,100%{transform:translate(-50%,-50%) scale(0)}50%{transform:translate(-50%,-50%) rotate(90deg)}}
+@keyframes titleIn{from{opacity:0;transform:translateY(18px);letter-spacing:.05em}}
+@keyframes welcome{0%,84%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){
+ #intro:not([hidden]),#intro:before,#intro .fort,#intro .guards img,#intro strong{animation:none}
+ .spark{display:none}
+}

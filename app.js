@@ -37,7 +37,7 @@ modal.addEventListener('pointerdown',e=>{
  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close();
 });
 player.onclick=()=>{
- show('<small>ChessQuest · v2.5</small><h2>Who’s playing?</h2><section></section><button class="purple" id="add">+ New player</button><button id="edit">Edit my profile</button><p>Profiles stay on this device.</p>');
+ show('<small>ChessQuest · v2.5.1</small><h2>Who’s playing?</h2><section></section><button class="purple" id="add">+ New player</button><button id="edit">Edit my profile</button><p>Profiles stay on this device.</p>');
  data.players.forEach((p,i)=>{
  const b=document.createElement('button');
  b.innerHTML=art(p.avatar,36)+'<b></b>'+(p===me?' ✓':'');
@@ -252,10 +252,10 @@ function finale(result){
 function intro(){
  const el=$('#intro');
  el.hidden=false;
- el.querySelector('.guards').innerHTML=[2,0,1].map(pieceSVG).join('');
+ el.onclick=()=>{el.hidden=true};
  el.getAnimations({subtree:true}).forEach(a=>{a.currentTime=0;a.play()});
  clearTimeout(intro.timer);
- intro.timer=setTimeout(()=>{el.hidden=true},2050)
+ intro.timer=setTimeout(()=>{el.hidden=true},matchMedia('(prefers-reduced-motion: reduce)').matches?950:3250)
 }
 intro();
 window.addEventListener('pageshow',e=>{if(e.persisted)intro()});
