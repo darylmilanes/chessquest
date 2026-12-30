@@ -5,6 +5,7 @@ function battle(){
  stopComputer();
  main.innerHTML='<small>Ready for Battle</small><h1>Chess table</h1>';
  if(me.match)lesson('resume',1,me.match.result?'View last game':'Resume game',me.match.log.length+' moves played',table);
+ coachingSwitch();
  lesson('local',2,'Two players','Pass the device after each turn',localSetup);
  opponentMenu();
  if(me.history?.length){
@@ -82,12 +83,12 @@ function table(){
  show('<h2>Promote your pawn</h2><section></section>');
  optionsHere.forEach(m=>{
  const b=document.createElement('button');b.innerHTML=art(m.promote,36)+friends[m.promote][1];
- b.onclick=()=>{modal.close();playMove(m)};$('section').append(b)
+ b.onclick=()=>{modal.close();coachedMove(s,m)};$('section').append(b)
  });return
  }
- if(optionsHere.length)return playMove(optionsHere[0]);
+ if(optionsHere.length)return coachedMove(s,optionsHere[0]);
  if(list.some(m=>m.a===n))return draw(n);
- say(check?'Your king is in check. Block, capture or escape.':'Pick a piece that can move, then tap a green square.')
+ say(explainTap(s,from,n))
  },options.map(m=>m.b),from);
  for(const n of g.last||[])grid.children[n].classList.add('previous');
  if(check)grid.children[s.board.indexOf(side?11:5)].classList.add('bad');
@@ -103,7 +104,8 @@ function table(){
  $('#yes').onclick=()=>{modal.close();result(g,reason,winner);table()}
  }
  const claim=s.quiet>=100?'50-move rule':g.keys.filter(k=>k===g.keys.at(-1)).length>=3?'Threefold repetition':'';
- control('Show moves',()=>draw(pick(list).a),'purple');
+ control("Pip’s hint",()=>hintFor(s,list,draw),"purple");
+ coachingSwitch();
  if(claim||g.bot==null)control(claim?'Claim draw':'Draw',()=>claim?(result(g,claim,null),table()):confirmEnd('Agree to a draw?','Agreement',null),'');
  control('Resign',()=>confirmEnd('Resign?','Resignation',1-side),'')
  if(!claim&&(s.quiet===99||new Set(g.keys).size<g.keys.length)){

@@ -57,3 +57,4 @@ nav{gap:0}nav button{padding-inline:1px}
 .match .row button{flex-shrink:0;padding:9px}
 .match details{padding:16px 0;color:#655581;cursor:pointer}
 .match details p{line-height:2;word-spacing:6px}
+.match .board .mark.suggested{background:#ffe18c;box-shadow:inset 0 0 0 4px #d67c00}
