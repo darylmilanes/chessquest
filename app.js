@@ -39,7 +39,7 @@ modal.addEventListener('pointerdown',e=>{
  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close();
 });
 player.onclick=()=>{
- show('<small>ChessQuest · v2.8</small><h2>Who’s playing?</h2><section></section><button class="purple" id="add">+ New player</button><button id="edit">Edit my profile</button><button id="refresh">Refresh app</button><p>Profiles stay on this device.</p>');
+ show('<small>ChessQuest · v2.8.1</small><h2>Who’s playing?</h2><section></section><button class="purple" id="add">+ New player</button><button id="edit">Edit my profile</button><button id="refresh">Refresh app</button><p>Profiles stay on this device.</p>');
  data.players.forEach((p,i)=>{
  const b=document.createElement('button');
  b.innerHTML=portrait(p,36)+'<b></b>'+(p===me?' ✓':'');

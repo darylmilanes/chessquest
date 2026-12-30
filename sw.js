@@ -1,4 +1,4 @@
-const cacheName='chessquest-2.8';
+const cacheName='chessquest-2.8.1';
 const files=['./','index.html','defenders.webp','board.js','rules.js','app.js','style.css','manifest.webmanifest','favicon.ico','icon-192.png','icon-512.png','sound.js','match.js','opponent.js','intro.mp3','battle.mp3','learn.mp3','move.mp3','capture.mp3','victory.mp3','check.mp3'];
 async function refill(){
  const cache=await caches.open(cacheName);
