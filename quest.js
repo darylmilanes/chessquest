@@ -15,6 +15,8 @@ function academy(){
  main.innerHTML='<small>ChessQuest Academy</small><h1>Meet the Heroes</h1>';
  lesson('names',0,'Who am I?','Match all six pieces',recognize);
  lesson('army',1,'Set up the board','Build both teams, step by step',arrange);
+ main.insertAdjacentHTML("beforeend","<h2>Let’s Move</h2>");
+ [1,3,4,2,5,0].forEach(i=>lesson("move"+i,i,friends[i][1],rules[i],()=>practice(i)));
 }
 function lesson(key,i,label,sub,action){
  const b=document.createElement('button');
@@ -85,4 +87,98 @@ function arrange(){
  control('Show me',()=>targets.forEach(n=>grid.children[n].classList.add('mark')),'purple')
  }
  step(0,0)
+}
+// Separate attack maps from destinations: pawns guard empty diagonals.
+function reach(board,from,attacks=false){
+ const p=board[from];if(p==null)return [];
+ const id=p%6,black=p>=6,dx=from%8,dy=from>>3,out=[];
+ const at=(x,y)=>x<0||x>7||y<0||y>7?-1:y*8+x;
+ const enemy=n=>board[n]!=null&&(board[n]>=6)!==black;
+ if(!id){
+ const step=black?1:-1;
+ for(const x of [-1,1]){
+ const n=at(dx+x,dy+step);if(n>=0&&(attacks||enemy(n)))out.push(n)
+ }
+ const n=at(dx,dy+step);
+ if(!attacks&&n>=0&&board[n]==null){
+ out.push(n);
+ if(dy===(black?1:6)&&board[n+step*8]==null)out.push(n+step*8)
+ }
+ return out
+ }
+ for(let x=-2;x<=2;x++)for(let y=-2;y<=2;y++){
+ if(id===2?Math.abs(x*y)!==2:Math.max(Math.abs(x),Math.abs(y))!==1)continue;
+ if(id===1&&x*y||id===3&&! (x*y))continue;
+ for(let d=1;d<=7;d++){
+ const n=at(dx+d*x,dy+d*y);if(n<0)break;
+ if(attacks||board[n]==null||enemy(n))out.push(n);
+ if(board[n]!=null||id===2||id===5)break
+ }
+ }
+ return out
+}
+function threatened(board,n,byBlack=true){
+ return board.some((p,i)=>p!=null&&(p>=6)===byBlack&&reach(board,i,true).includes(n))
+}
+function moved(board,a,b){
+ const next=board.slice();next[b]=board[a];next[a]=null;return next
+}
+function moves(board,a){
+ const black=board[a]>=6;
+ return reach(board,a).filter(n=>{
+ if(board[n]!=null&&board[n]%6===5)return false;
+ const next=moved(board,a,n),king=next.indexOf(black?11:5);
+ return king<0||!threatened(next,king,!black)
+ })
+}
+const rules=['Walk forward. Capture one step diagonally.','Slide straight across or up and down.','Jump two squares, then one sideways.','Slide diagonally on the same color.','Slide straight or diagonally.','Step once in any safe direction.'];
+function position(entries){
+ return Object.assign(blank(),entries)
+}
+function practice(id){
+ const rounds=id===0?[
+ [52,44,{},'Walk forward one square.'],[52,36,{},'From the start, you may walk two clear squares.'],
+ [44,35,{36:6,35:7},'Capture diagonally, never straight ahead.'],
+ [10,26,{},'Black pawns walk toward rank 1.']
+ ]:[
+ [35,[0,11,18,14,3,27][id],{},rules[id]],
+ [35,[0,38,20,21,8,26][id],{[ [0,38,20,21,8,26][id] ]:6,34:0,27:0},'Capture the black pawn.'],
+ [35,[0,51,45,49,56,36][id],id===5?{19:7}:{27:0,36:0},id===2?'Knights can jump over friends.':id===5?'Stay out of the rook’s path.':'Your friends block the way.']
+ ];
+ function round(i){
+ const [a,b,extras,tip]=rounds[i],board=position({...extras,[a]:i===3?6:id});
+ frame(friends[id][1],i,rounds.length);
+ let demo=true;
+ function draw(){
+ const grid=paint(board,n=>{
+ if(demo)return;
+ if(n!==b){say(moves(board,a).includes(n)?'Good move! Now try '+square(b)+'.':tip+' Try '+square(b)+'.');return}
+ paint(moved(board,a,b),()=>{},[b]);$('#controls').replaceChildren();
+ if(i+1===rounds.length)return done('move'+id,()=>practice(id));
+ say('Great move! '+square(a)+' → '+square(b));control('Next →',()=>round(i+1))
+ },demo?moves(board,a):[],a);
+ grid.children[b].classList.add('flash');
+ $('#controls').replaceChildren();
+ if(demo){
+ say(tip+' Green shows your moves.');
+ control('Watch the move',()=>{
+ const piece=grid.children[a],dest=grid.children[b];
+ const x=dest.offsetLeft-piece.offsetLeft,y=dest.offsetTop-piece.offsetTop;
+ piece.querySelector('em').style.visibility='hidden';
+ piece.style.zIndex=1;
+ const path=id===2?[{}, {transform:'translate(0,'+y+'px) scale(1.2)'},{transform:'translate('+x+'px,'+y+'px)'}]:[{}, {transform:'translate('+x+'px,'+y+'px)'}];
+ piece.animate(path,{duration:1100,easing:'ease-in-out'}).onfinish=()=>{
+ if(grid.isConnected){paint(moved(board,a,b),()=>{},[b]);say(tip)}
+ }
+ });
+ control('My turn',()=>{demo=false;draw()},'purple')
+ }else{
+ say('Move '+titleOf(board[a])+' from '+square(a)+' to '+square(b)+'. Tap the destination.');
+ grid.children[b].classList.add('mark');
+ control('Show moves',()=>{demo=true;draw()},'purple')
+ }
+ }
+ draw()
+ }
+ round(0)
 }
