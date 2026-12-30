@@ -21,6 +21,7 @@ function topics(){
  [1,3,4,2,5,0].forEach(i=>items.push(['move'+i,friends[i][1]+' moves',()=>practice(i)]));
  royalLessons.forEach(([name],i)=>items.push(['royal'+i,name,()=>royal(i)]));
  games.forEach(([,name],i)=>items.push(['game'+i,name,()=>game(i)]));
+ drills.forEach(([name],i)=>items.push(["tactic"+i,name,()=>solve(i)]));
  return items
 }
 function accuracy(v){return v.recent.reduce((a,b)=>a+b,0)/v.recent.length}
@@ -28,7 +29,7 @@ function planFor(date){
  const all=topics(),seed=Math.floor(Date.parse(date.split('-').map(n=>n.padStart(2,'0')).join('-'))/86400000);
  const weak=all.filter(([k])=>me.skills?.[k]?.tries&&accuracy(me.skills[k])<.8)
  .sort(([a],[b])=>accuracy(me.skills[a])-accuracy(me.skills[b]));
- const curriculum=all.filter(([k])=>!k.startsWith('game'));
+ const curriculum=all.filter(([k])=>!k.startsWith('game')&&(!k.startsWith('tactic')||me.wins?.royal1));
  const pool=all.filter(([k])=>k.startsWith('game'));
  const next=curriculum.filter(([k])=>!me.wins?.[k]);
  const first=weak[0]||next[0]||curriculum[seed%curriculum.length];

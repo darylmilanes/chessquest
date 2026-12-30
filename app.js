@@ -37,7 +37,7 @@ modal.addEventListener('pointerdown',e=>{
  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close();
 });
 player.onclick=()=>{
- show('<small>ChessQuest · v2.0</small><h2>Who’s playing?</h2><section></section><button class="purple" id="add">+ New player</button><button id="edit">Edit my profile</button><button id="parents">Parent dashboard</button><p>Profiles stay on this device.</p>');
+ show('<small>ChessQuest · v2.1</small><h2>Who’s playing?</h2><section></section><button class="purple" id="add">+ New player</button><button id="edit">Edit my profile</button><button id="parents">Parent dashboard</button><p>Profiles stay on this device.</p>');
  data.players.forEach((p,i)=>{
  const b=document.createElement('button');
  b.innerHTML=art(p.avatar,36)+'<b></b>'+(p===me?' ✓':'');
@@ -85,6 +85,7 @@ function render(target){
  if(page===7)return kingdom();
  if(page===8)return dailyPage();
  if(page===9)return parents();
+ if(page===10)return tactics();
  if(page===6)return adventure();
  if(page===5)return battle();
  if(page===1)return board(target);

@@ -13,6 +13,7 @@ function shuffle(a){
 }
 function academy(){
  main.innerHTML='<small>ChessQuest Academy</small><h1>Meet the Heroes</h1>';
+ tacticsLink();
  lesson('names',0,'Who am I?','Match all six pieces',recognize);
  lesson('army',1,'Set up the board','Build both teams, step by step',arrange);
  main.insertAdjacentHTML("beforeend","<h2>Let’s Move</h2>");
@@ -209,6 +210,7 @@ const games=[
 function arcade(){
  main.innerHTML='<small>ChessQuest Arcade</small><h1>Play and Discover</h1>';
  battleLink();
+ tacticsLink();
  adventureLink();
  games.forEach(([i,name,sub],j)=>lesson('game'+j,i,name,sub,()=>game(j)))
 }
