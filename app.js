@@ -37,7 +37,7 @@ modal.addEventListener('pointerdown',e=>{
  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close();
 });
 player.onclick=()=>{
- show('<small>ChessQuest · v2.4</small><h2>Who’s playing?</h2><section></section><button class="purple" id="add">+ New player</button><button id="edit">Edit my profile</button><p>Profiles stay on this device.</p>');
+ show('<small>ChessQuest · v2.5</small><h2>Who’s playing?</h2><section></section><button class="purple" id="add">+ New player</button><button id="edit">Edit my profile</button><p>Profiles stay on this device.</p>');
  data.players.forEach((p,i)=>{
  const b=document.createElement('button');
  b.innerHTML=art(p.avatar,36)+'<b></b>'+(p===me?' ✓':'');
@@ -84,12 +84,13 @@ function learn(){
  main.insertAdjacentHTML('beforeend','<p>Watch it move. Then try it yourself!</p>'+cards(true));
  main.querySelectorAll('.card').forEach((b,i)=>b.onclick=()=>lessonBoard(i))
  actionMenu("Take a piece","Learn to capture",2,captureMenu)
+ actionMenu("Special moves","Pawn tricks and castling",0,specialMenu)
 }
 function boardPage(title,back,id){
  heading(title,back);
  main.insertAdjacentHTML('beforeend','<div class="note">'+art(id,48)+'<div id="tip" role="status"></div></div><div class="board"></div><div class="row actions"></div>')
 }
-function message(text){$('#tip').textContent=text}
+function message(text){$('.note').classList.remove('warn');$('#tip').textContent=text}
 function action(text,fn,style=''){
  const b=document.createElement('button');b.className=style;b.textContent=text;b.onclick=fn;
  $('.actions').append(b);return b
@@ -191,7 +192,7 @@ function matchBoard(){
  if(finish)game.end=finish==='Checkmate'?'Checkmate! '+side+' wins.':'Draw • '+finish;
  save();matchBoard()
  const event=finish||(checked(next)?'Check!':m.promote?'Promotion!':m.castle!=null?'Castled!':m.pass||s.board[m.b]!=null?'Captured!':'');
- if(event)celebrate(event==='Checkmate'?'Checkmate!':event==='Stalemate'?'Stalemate • Draw':finish?'Draw':event,event==='Checkmate'||!finish&&!checked(next))
+ if(!finish&&event)celebrate(event,event!=='Check!')
  }
  function arrived(m){
  if(!m.promote||bot)return commit(m);
@@ -205,7 +206,7 @@ function matchBoard(){
  }
  }
  const ui=chessBoard(s.board,bot||game.end?[]:list,arrived,message,game.last,check?s.board.indexOf(s.black?11:5):-1);
- if(game.end){message(game.end);action('Play again',()=>startBasic(game.pip),'gold');return}
+ if(game.end){finale(game.end);message(game.end);action('Play again',()=>startBasic(game.pip),'gold');return}
  if(bot){
  message('Watch Pip’s move.');
  const move=pick(list);
@@ -218,7 +219,7 @@ function matchBoard(){
  message('Try the '+friends[s.board[m.a]%6][1].toLowerCase()+'. Move it to green.')
  },'purple');
  if(s.quiet>=100||game.keys.filter(x=>x===game.keys.at(-1)).length>=3){
- action('Claim draw',()=>{if(!ui.available())return;game.end='Draw';save();matchBoard();celebrate('Draw')})
+ action('Claim draw',()=>{if(!ui.available())return;game.end='Draw';save();matchBoard()})
  }
 }
 go();
@@ -231,13 +232,85 @@ function celebrate(label,stars=false){
  board.append(banner);
  setTimeout(()=>banner.remove(),1450)
 }
+function finale(result){
+ const mate=result.startsWith('Checkmate'),stale=result.includes('Stalemate');
+ const title=mate?'Checkmate!':stale?'Stalemate!':'Draw!';
+ const detail=mate?result.split('! ')[1]:stale?'No safe move. It’s a draw!':result.split(' • ')[1]||'A tie. Well played!';
+ const scene=document.createElement('div');
+ scene.className='finale '+(mate?'victory':'tie');
+ scene.setAttribute('role','status');
+ scene.innerHTML='<div class="rays"></div><section><div class="medal">'+(mate?pieceSVG(result.includes('White')?5:11):pieceSVG(5)+pieceSVG(11))+'</div><strong>'+title+'</strong><p>'+detail+'</p></section>';
+ for(let i=0;i<36;i++){
+ const spark=document.createElement('span');
+ spark.style.cssText='--x:'+(i*37%100)+'%;--delay:'+(i%9)*.09+'s;--turn:'+(i*47)+'deg';
+ scene.append(spark)
+ }
+ document.body.append(scene);
+ scene.onclick=()=>scene.remove();
+ setTimeout(()=>scene.remove(),3400)
+}
 function intro(){
  const el=$('#intro');
  el.hidden=false;
- el.getAnimations().forEach(a=>{a.currentTime=0;a.play()});
+ el.querySelector('.guards').innerHTML=[2,0,1].map(pieceSVG).join('');
+ el.getAnimations({subtree:true}).forEach(a=>{a.currentTime=0;a.play()});
  clearTimeout(intro.timer);
- intro.timer=setTimeout(()=>{el.hidden=true},1450)
+ intro.timer=setTimeout(()=>{el.hidden=true},2050)
 }
 intro();
 window.addEventListener('pageshow',e=>{if(e.persisted)intro()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)intro()});
+
+// Positions use the same legal moves as a full game.
+const specials=[
+ ['First move','Move two squares up. Both squares must be empty.',{52:0},52,36,'Only a pawn on its starting square can go two.'],
+ ['Black pawns','Move the black pawn down one square.',{11:6},11,19,'Black moves down. White moves up.'],
+ ['Blocked pawn','You can’t go straight through a piece. Take the bishop diagonally.',{36:0,28:6,29:9},36,29,'Pawns move straight but take diagonally.'],
+ ['Pawn fork','Move one step up to attack two pieces at once.',{44:0,27:7,29:8},44,36,'Now your pawn attacks both the rook and the knight!'],
+ ['En passant','Black just moved two. Take the pawn as if it moved one.',{28:0,27:6},28,19,'You can only do this on the very next turn.'],
+ ['Promotion','Reach the last row. Then pick a new piece.',{9:0},9,1,'Your pawn has a new power!'],
+ ['Castle right','Move the king two squares toward the rook.',{63:1},60,62,'The rook moves too! Neither piece may have moved before.'],
+ ['Castle left','Move the king two squares left. Keep the path clear.',{56:1},60,58,'Never castle out of, through or into check.']
+];
+function specialMenu(){
+ heading('Special moves',learn);
+ specials.forEach(([title,,,a],i)=>{
+ const button=document.createElement('button');
+ button.className='special';
+ button.innerHTML=pieceSVG(a===60?5:a===11?6:0)+title+' →';
+ button.onclick=()=>specialLesson(i);main.append(button)
+ })
+}
+function specialState(i){
+ const [,,pieces,a,b]=specials[i];
+ const s=state(position({4:11,60:5,...pieces}),a===11,a===60?[56,63]:[],i===4?19:-1);
+ return {s,choices:legal(s).filter(m=>m.a===a&&m.b===b)}
+}
+function specialLesson(i){
+ const [name,prompt,,a,b,success]=specials[i];
+ boardPage(name,specialMenu,a===60?5:0);
+ const {s,choices}=specialState(i);
+ function ready(){
+ const ui=chessBoard(s.board,choices,m=>{
+ $('.actions').replaceChildren();
+ function finish(move){
+ chessBoard(advance(s,move).board,[],()=>{},message,[a,b]);
+ if(i===3)for(const n of [27,29])$('.board').children[n].classList.add('danger');
+ message(success);action('Again',()=>specialLesson(i));
+ action(i+1===specials.length?'All moves':'Next →',()=>i+1===specials.length?specialMenu():specialLesson(i+1),'purple')
+ }
+ if(!m.promote)return finish(m);
+ chessBoard(moved(s.board,a,b),[],()=>{},message,[b]);message('Pick a new piece.');
+ for(const move of choices){
+ const btn=action('',()=>finish(move));btn.innerHTML=pieceSVG(move.promote);
+ btn.setAttribute('aria-label',friends[move.promote][1])
+ }
+ },message,[], -1,{hints:true,retry:prompt});
+ ui.select(a);message(prompt)
+ }
+ if(i!==4)return ready();
+ const before=position({4:11,60:5,28:0,11:6});
+ const ui=chessBoard(before,[],ready,message);
+ message('Watch the black pawn pass you.');
+ setTimeout(()=>ui.slide({a:11,b:27}),550)
+}

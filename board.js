@@ -36,7 +36,7 @@ function chessBoard(board,list,onMove,tip,last=[],danger=-1,practice=null){
  cells.forEach((b,n)=>{
  b.classList.toggle('selected',a===n);b.classList.toggle('target',targets.includes(n))
  });
- if(a>=0&&!practice)tip(friends[board[a]%6][1]+' • Move to a green spot.')
+ if(!practice&&list.length)tip(a<0?'Pick another piece.':titleOf(board[a])+' • Move to a green spot.')
  }
  function offset(a,b){
  const r=cells[a].getBoundingClientRect(),t=cells[b].getBoundingClientRect();
@@ -59,6 +59,13 @@ function chessBoard(board,list,onMove,tip,last=[],danger=-1,practice=null){
  await Promise.all(jobs);
  if(alive())onMove(m)
  }
+ function warn(n,source=from){
+ const text=practice?.retry||tapAdvice(board,list,source,n,danger);
+ tip(text);
+ const note=$('.note');
+ note.classList.remove('warn');void note.offsetWidth;note.classList.add('warn');
+ if(n>=0)cells[n].animate([{opacity:1},{opacity:.45},{opacity:1}],{duration:340})
+ }
  function tap(n){
  if(busy||drag)return;
  const move=list.find(m=>m.a===from&&m.b===n);
@@ -66,14 +73,18 @@ function chessBoard(board,list,onMove,tip,last=[],danger=-1,practice=null){
  if(practice&&from>=0&&n!==from){
   const [x,y]=offset(from,n);
   const svg=cells[from].querySelector('svg');
-  busy=true;tip(practice.retry);
+  busy=true;warn(n);
   const anim=svg.animate([{transform:'none'},{transform:'translate('+x+'px,'+y+'px)'},{transform:'none'}],
    {duration:matchMedia('(prefers-reduced-motion: reduce)').matches?80:460,easing:'ease-in-out'});
   anim.finished.catch(()=>{}).then(()=>{busy=false});
   return
  }
  if(allowed(n))select(n===from&&!practice?-1:n);
- else if(list.length)tip(from<0?'Choose a piece that can move.':'Try a green spot.')
+ else if(list.length){
+ const old=from;
+ if(board[n]!=null&&(board[n]>=6)===(board[list[0].a]>=6))select(-1);
+ warn(n,old)
+ }
  }
  cells.forEach((cell,n)=>{
  cell.onclick=e=>{if(e.detail===0)tap(n)};
@@ -109,14 +120,14 @@ function chessBoard(board,list,onMove,tip,last=[],danger=-1,practice=null){
  const {a,transform,over}=drag;drag=null;
  const b=cancel?-1:hit(e);
  cells[over]?.classList.remove('over');
- if(!transform){if(a===b)tap(a);return}
+ if(!transform){if(!cancel&&(a===b||!allowed(a)))tap(a);return}
  const m=list.find(m=>m.a===a&&m.b===b);
  if(m)return slide(m,transform);
  busy=true;await glide(a,a,transform);
  cells[a].classList.remove('moving');busy=false;
  const svg=cells[a].querySelector('svg');
  svg.getAnimations().forEach(x=>x.cancel());svg.style.transform='';
- if(alive()&&!cancel)tip(practice?.retry||'Try a green spot.')
+ if(alive()&&!cancel)warn(b,a)
  }
  grid.onpointerup=e=>release(e,false);
  grid.onlostpointercapture=grid.onpointercancel=e=>release(e,true);
@@ -133,4 +144,20 @@ function chessBoard(board,list,onMove,tip,last=[],danger=-1,practice=null){
  board=next;list=choices;practice.hints=hints;busy=false;select(origin)
  }
  return {slide,select,resume,available:()=>!busy&&!drag}
+}
+
+function tapAdvice(board,list,from,n,danger){
+ const black=board[list[0].a]>=6;
+ const side=black?'Black':'White';
+ const p=board[n];
+ if(p!=null&&(p>=6)===black){
+ if(danger>=0)return 'Check! That piece can’t save your king. Try another.';
+ if(!reach(board,n).length)return 'Your '+friends[p%6][1].toLowerCase()+' is blocked. Pick another piece.';
+ return 'Moving that piece would put your king in danger.'
+ }
+ if(from<0)return p!=null?'That piece belongs to the other team. Pick '+side+'.':'That square is empty. Pick a '+side.toLowerCase()+' piece.';
+ if(danger>=0)return 'Check! Block the attack or move your king to safety.';
+ if(reach(board,from).includes(n))return 'Your king would be in danger there.';
+ if(p!=null)return 'You can’t take that piece from here.';
+ return ['Pawns walk forward and take diagonally.','Rooks go straight across or up and down.','Knights jump two squares, then one sideways.','Bishops slide diagonally.','Queens slide straight or diagonally.','Kings take one safe step.'][board[from]%6]
 }
