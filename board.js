@@ -20,11 +20,12 @@ function pathFrames(x,y,knight){
 function chessBoard(board,list,onMove,tip,last=[],danger=-1,practice=null){
  const grid=$('.board');
  grid.replaceChildren();
+ const drawPiece=grid.classList.contains("sculpted")?sculpt:pieceSVG;
  const cells=board.map((p,n)=>{
  const b=document.createElement('button');
  b.className=[((n>>3)+n)%2?'dark':'',last.includes(n)?'last':'',danger===n?'danger':''].join(' ');
  b.setAttribute('aria-label',square(n)+' '+(p==null?'empty':titleOf(p)));
- if(p!=null)b.innerHTML=pieceSVG(p);
+ if(p!=null)b.innerHTML=drawPiece(p);
  grid.append(b);return b
  });
  let from=-1,drag=null,busy=false;
@@ -55,6 +56,19 @@ function chessBoard(board,list,onMove,tip,last=[],danger=-1,practice=null){
  if(!m||busy||drag||!alive())return false;
  busy=true;
  const jobs=[glide(m.a,m.b,release)];
+ const victim=m.pass??m.b;
+ if(board[victim]!=null&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+ const target=cells[victim].querySelector('svg');
+ const delay=release?0:board[m.a]%6===2?475:240;
+ cells[victim].style.setProperty("--impact",delay+"ms");
+ const vanish=target.animate([
+ {transform:'scale(1)',opacity:1},
+ {transform:'translateY(-14%) scale(1.1)',opacity:1,offset:.33},
+ {transform:'translateY(-32%) scale(.12)',opacity:0}
+ ],{delay,duration:190,easing:'ease-out',fill:'forwards'});
+ cells[victim].classList.add('taken');
+ jobs.push(vanish.finished.catch(()=>{}))
+ }
  if(m.castle!=null)jobs.push(glide(m.castle,(m.a+m.b)/2));
  await Promise.all(jobs);
  if(alive())onMove(m)
@@ -136,8 +150,8 @@ function chessBoard(board,list,onMove,tip,last=[],danger=-1,practice=null){
  if(!alive())return;
  next.forEach((p,n)=>{
  if(board[n]!==p||cells[n].classList.contains('moving')){
- cells[n].classList.remove('moving');
- cells[n].innerHTML=p==null?'':pieceSVG(p);
+ cells[n].classList.remove('moving');cells[n].classList.remove('taken');
+ cells[n].innerHTML=p==null?'':drawPiece(p);
  cells[n].setAttribute('aria-label',square(n)+' '+(p==null?'empty':titleOf(p)))
  }
  });
@@ -160,4 +174,24 @@ function tapAdvice(board,list,from,n,danger){
  if(reach(board,from).includes(n))return 'Your king would be in danger there.';
  if(p!=null)return 'You can’t take that piece from here.';
  return ['Pawns walk forward and take diagonally.','Rooks go straight across or up and down.','Knights jump two squares, then one sideways.','Bishops slide diagonally.','Queens slide straight or diagonally.','Kings take one safe step.'][board[from]%6]
+}
+let finishId=0;
+function sculpt(p){
+ const id='glaze'+(++finishId),white=p<6;
+ const colors=white?['#fff','#fffdf4','#efe4d6','#a996a7']:['#aaa2d4','#655486','#35294d','#140e25'];
+ const base=white?'#9c8492':'#120e20';
+ const body=shapes[p%6];
+ return `<svg aria-hidden="true" viewBox="0 0 50 50">
+ <defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2=".22">
+ ${[0,.24,.63,1].map((x,i)=>'<stop offset="'+x+'" stop-color="'+colors[i]+'"/>').join('')}
+ </linearGradient></defs>
+ <ellipse cx="26" cy="45" rx="20" ry="4" fill="#210d36" opacity=".35"/>
+ <g stroke-linejoin="round" stroke-linecap="round" stroke="#261734" stroke-width="1.4">
+ <path transform="translate(1 2)" fill="${base}" d="${body}"/>
+ <path fill="url(#${id})" d="${body}"/>
+ <path fill="${base}" d="M7 42Q8 36 25 36T43 42V45Q25 49 7 45Z"/>
+ <ellipse fill="url(#${id})" cx="25" cy="41" rx="18" ry="4"/>
+ <path d="M13 37Q25 40 37 37" stroke="#eeb658" stroke-width="2.4" fill="none"/>
+ <path d="M10 41Q13 39 19 40" fill="none" stroke="white" opacity=".8"/>
+ </g></svg>`
 }

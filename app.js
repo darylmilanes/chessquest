@@ -37,10 +37,10 @@ modal.addEventListener('pointerdown',e=>{
  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close();
 });
 player.onclick=()=>{
- show('<small>ChessQuest · v2.5.1</small><h2>Who’s playing?</h2><section></section><button class="purple" id="add">+ New player</button><button id="edit">Edit my profile</button><p>Profiles stay on this device.</p>');
+ show('<small>ChessQuest · v2.6</small><h2>Who’s playing?</h2><section></section><button class="purple" id="add">+ New player</button><button id="edit">Edit my profile</button><p>Profiles stay on this device.</p>');
  data.players.forEach((p,i)=>{
  const b=document.createElement('button');
- b.innerHTML=art(p.avatar,36)+'<b></b>'+(p===me?' ✓':'');
+ b.innerHTML=portrait(p,36)+'<b></b>'+(p===me?' ✓':'');
  b.querySelector('b').textContent=p.name;
  b.onclick=()=>{me=p;data.active=i;save();modal.close();go(0)};
  $('section').append(b)
@@ -48,11 +48,16 @@ player.onclick=()=>{
  $('#add').onclick=()=>profile(false);
  $('#edit').onclick=()=>profile(true);
 };
-function profile(edit){
- let avatar=edit?me.avatar:0;
- show(`<form><h2>Pick your hero</h2>${cards(true)}<input aria-label="Nickname" placeholder="Your nickname" required maxlength="18" autocomplete="off"><button class="purple">Save profile</button></form>`);
+const defenders=['Knight','King','Rook'];
+function portrait(p,size){
+ return p.guard==null?art(p.avatar,size):'<span class="face guard'+p.guard+'" style="width:'+size+'px;height:'+size+'px"></span>'
+}
+function profile(edit,welcome=false){
+ let avatar=edit?(me.guard??1):1;
+ const lineup=defenders.map((name,i)=>'<button type="button" class="card">'+portrait({guard:i},76)+name+'</button>').join('');
+ show(`<form><h2>${welcome?'Welcome to ChessQuest!':'Your player'}</h2><label>Your name<input placeholder="Enter your name" required maxlength="18" autocomplete="off"></label><p>Choose your defender</p><div class="grid lineup">${lineup}</div><button class="purple">${welcome?'Let’s play':'Save profile'}</button></form>`);
  const input=$('input');
- if(edit)input.value=me.name;
+ if(edit&&!welcome)input.value=me.name;
  const choose=i=>{avatar=i;modal.querySelectorAll('.card').forEach((b,j)=>b.setAttribute('aria-pressed',i===j))};
  modal.querySelectorAll('.card').forEach((b,i)=>b.onclick=()=>choose(i));
  choose(avatar);
@@ -61,14 +66,14 @@ function profile(edit){
  e.preventDefault();
  const name=input.value.trim();
  if(!name){input.placeholder='Add a nickname first';input.value='';input.focus();return}
- if(edit)Object.assign(me,{name,avatar});
- else{me={name,avatar,seen:[]};data.active=data.players.push(me)-1}
+ if(edit)Object.assign(me,{name,guard:avatar});
+ else{me={name,guard:avatar,avatar:[2,5,1][avatar],seen:[]};data.active=data.players.push(me)-1}
  save();modal.close();go(0)
  }
 }
 function go(){
  window.scrollTo(0,0);
- player.innerHTML=art(me.avatar,32)+'<b></b>⌄';
+ player.innerHTML=portrait(me,32)+'<b></b>⌄';
  player.querySelector('b').textContent=me.name;
  main.innerHTML='<div class="hero"><img src="icon-512.png" alt=""><small>ChessQuest</small><h1>Let’s play<br>chess!</h1></div><button class="choice gold" id="learn">'+art(0,64)+'<div>Learn<small>See how each piece moves</small></div></button><button class="choice purple" id="play">'+art(2,64)+'<div>Play<small>With Pip or a friend</small></div></button>';
  $('#learn').onclick=learn;
@@ -161,6 +166,14 @@ function lessonBoard(id,capture=false){
 }
 function playMenu(){
  heading('Play chess',go);
+ const toggle=document.createElement('button');
+ toggle.className='depth';
+ function refresh(){
+ toggle.textContent='3D pieces '+(me.depth?'on':'off');
+ toggle.setAttribute('aria-pressed',!!me.depth)
+ }
+ toggle.onclick=()=>{me.depth=!me.depth;refresh();save()};
+ refresh();main.append(toggle);
  if(me.basic&&!me.basic.end)actionMenu('Keep playing',me.basic.pip?'With Pip':'With a friend',5,matchBoard);
  actionMenu('Play Pip','You play White',0,()=>startBasic(true));
  actionMenu('Two players','Take turns on this board',2,()=>startBasic(false))
@@ -183,6 +196,7 @@ function matchBoard(){
  const game=me.basic,s=game.s,list=legal(s),bot=game.pip&&s.black&&!game.end;
  const side=s.black?'Black':'White',check=checked(s);
  boardPage(game.pip?'Play Pip':'Two players',playMenu,game.pip?0:5);
+ $('.board').classList.toggle('sculpted',!!me.depth);
  function commit(m){
  const next=advance(s,m),options=legal(next),id=signature(next,options);
  game.keys.push(id);
@@ -192,7 +206,7 @@ function matchBoard(){
  if(finish)game.end=finish==='Checkmate'?'Checkmate! '+side+' wins.':'Draw • '+finish;
  save();matchBoard()
  const event=finish||(checked(next)?'Check!':m.promote?'Promotion!':m.castle!=null?'Castled!':m.pass||s.board[m.b]!=null?'Captured!':'');
- if(!finish&&event)celebrate(event,event!=='Check!')
+ if(!finish&&event&&event!=='Captured!')celebrate(event,event!=='Check!')
  }
  function arrived(m){
  if(!m.promote||bot)return commit(m);
@@ -249,13 +263,23 @@ function finale(result){
  scene.onclick=()=>scene.remove();
  setTimeout(()=>scene.remove(),3400)
 }
+let needsProfile=!lastSaved||(data.players.length===1&&me.name==='Explorer'&&me.guard==null&&!data.welcomed);
 function intro(){
  const el=$('#intro');
  el.hidden=false;
- el.onclick=()=>{el.hidden=true};
+ function finish(){
+ clearTimeout(intro.timer);
+ el.hidden=true;
+ if(needsProfile&&!modal.open){
+ needsProfile=false;
+ data.welcomed=true;
+ save();profile(true,true)
+ }
+ }
+ el.onclick=finish;
  el.getAnimations({subtree:true}).forEach(a=>{a.currentTime=0;a.play()});
  clearTimeout(intro.timer);
- intro.timer=setTimeout(()=>{el.hidden=true},matchMedia('(prefers-reduced-motion: reduce)').matches?950:3250)
+ intro.timer=setTimeout(finish,matchMedia('(prefers-reduced-motion: reduce)').matches?950:4650)
 }
 intro();
 window.addEventListener('pageshow',e=>{if(e.persisted)intro()});

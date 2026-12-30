@@ -88,11 +88,11 @@ button:disabled{opacity:.65;cursor:default}
 
 /* A single shared transparent image, revealed in three independent layers. */
 #intro:not([hidden]){
- --size:min(94vw,74svh,570px);
+ --size:min(94vw,66svh,570px);
  position:fixed;inset:0;overflow:hidden;z-index:20;isolation:isolate;
  display:flex;flex-direction:column;align-items:center;justify-content:center;
  background:radial-gradient(ellipse at 50% 47%,#9655dc,#451587 45%,#17082e 89%);
- animation:welcome 3.2s both;touch-action:manipulation
+ animation:welcome 4.6s both;touch-action:manipulation
 }
 #intro:before{
  content:'';position:absolute;width:180vmax;aspect-ratio:1;z-index:-1;
@@ -100,13 +100,13 @@ button:disabled{opacity:.65;cursor:default}
  animation:spin 26s linear infinite
 }
 #intro .fort{
- width:calc(var(--size)*.58);aspect-ratio:1;
- -webkit-mask-image:radial-gradient(ellipse 51% 58%,black 61%,transparent);
- mask-image:radial-gradient(ellipse 51% 58%,black 61%,transparent);
+ width:calc(var(--size)*.84);aspect-ratio:1;
+ -webkit-mask-image:radial-gradient(ellipse 50% 50%,black 67%,transparent 100%);
+ mask-image:radial-gradient(ellipse 50% 50%,black 67%,transparent 100%);
  animation:fortress .65s both
 }
 .guards{
- position:relative;width:var(--size);aspect-ratio:3/2;margin-top:calc(var(--size)*-.22);
+ position:relative;width:var(--size);aspect-ratio:3/2;margin-top:calc(var(--size)*-.285);
  filter:drop-shadow(0 8px 6px #18052980)
 }
 .guards img{position:absolute;inset:0;width:100%;animation:stand .65s .38s both;--entry:-30%}
@@ -125,3 +125,22 @@ button:disabled{opacity:.65;cursor:default}
  #intro:not([hidden]),#intro:before,#intro .fort,#intro .guards img,#intro strong{animation:none}
  .spark{display:none}
 }
+.guards img:first-child{left:7%;top:-6%;width:94%}
+.guards img:nth-child(3){left:-1%;top:-6%;width:94%}
+.guards img:nth-child(2){width:108%;left:-4%;top:-4%;z-index:1}
+.spark{z-index:2}
+.face{display:block;flex:none;border-radius:50%;background-image:url(defenders.webp),linear-gradient(#412165,#ae6bef);background-repeat:no-repeat;background-size:300% auto,cover}
+.guard0{background-position:0 37%,center}
+.guard1{background-position:50% 14%,center}
+.guard2{background-position:100% 41%,center}
+.lineup{gap:7px;margin-bottom:18px}
+.lineup .card{background:#efe4ff;box-shadow:none;font-size:13px;gap:6px}
+.lineup .face{max-width:100%;max-height:22vw}
+.depth{margin:18px 0 4px auto;background:#e9dffc;color:#4c2081}
+.depth[aria-pressed=true]{background:#6031aa;color:white;outline:none}
+.sculpted{box-shadow:0 6px #2a1343,0 10px 14px #24123844}
+.sculpted button{background-image:linear-gradient(145deg,#ffffff26,#48216422)}
+.board .taken svg{transform-origin:center}
+.board .taken:after{display:none}
+.board .taken:before{content:'';position:absolute;inset:0;border-radius:50%;border:4px solid #ffcf3e;animation:captureRing .24s ease-out var(--impact,0ms) both}
+@keyframes captureRing{from{opacity:0;transform:scale(.45)}25%{opacity:1}to{opacity:0;transform:scale(1.35)}}
