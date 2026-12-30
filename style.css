@@ -31,44 +31,24 @@ dialog::backdrop{background:#21113db3}dialog button:not(.card),input{width:100%;
 .note{display:flex;align-items:center;gap:12px;background:white;padding:14px;border-radius:18px;margin:18px 0;line-height:1.5}
 svg{flex-shrink:0}p{line-height:1.55}footer{text-align:center;color:#776b83;font-size:12px;margin:24px auto}
 @media(max-width:360px){strong{font-size:19px}.hero{padding:18px 12px}.gold{font-size:14px}}
-nav button{min-width:0;flex:1}
-.lesson{width:100%;margin:12px auto;text-align:left;justify-content:flex-start;gap:14px}
-.lesson div{flex:1}.lesson small{display:block;margin-top:4px;letter-spacing:0;text-transform:none}
-.quest{text-align:center}.quest h2{margin:14px auto}.quest .note{min-height:60px;margin:10px auto;justify-content:center}
-.quest .board{margin:12px auto;width:min(100%,49vh);grid-template-rows:repeat(8,1fr);aspect-ratio:1}
-.quest .board button{aspect-ratio:auto;min-width:0;overflow:hidden;font-size:min(8.4vw,5vh,48px)}
-.quest .board .mark{box-shadow:inset 0 0 0 3px #00805d;background:#adf2cf}
-.quest .board .bad{box-shadow:inset 0 0 0 3px #ba3242}
-.quest .board .origin{background:#ffd347}
-.quest .board .collect{color:#b52e51;font:900 min(6vw,4vh) system-ui}
-.quest .row button{font-size:13px}.quest .gold{margin:16px auto}
-.piece{font:54px serif}.quest progress{accent-color:#7535be;width:100%}
-@media(prefers-reduced-motion:no-preference){.flash{animation:pulse .7s infinite alternate}@keyframes pulse{to{box-shadow:inset 0 0 0 5px #138669}}}
-nav{gap:0}nav button{padding-inline:1px}
-.quest .row small{letter-spacing:0}
-.quest .board .collect{font-size:min(5.5vw,3.6vh)}
-.quest .board button{padding:0}
-.quest .board button em{font-size:8px}
-@media(max-width:380px){.quest .board button em{font-size:7px}}
-.match .board{width:min(100%,57vh)}
-.match .board.flipped,.match .flipped button{transform:rotate(180deg)}
-.match .previous:not(.mark):not(.origin){background:#f9dc86}
-.match .note{overflow-wrap:anywhere;min-height:46px;padding:10px}
-.match .row button{flex-shrink:0;padding:9px}
-.match details{padding:16px 0;color:#655581;cursor:pointer}
-.match details p{line-height:2;word-spacing:6px}
-.match .board .mark.suggested{background:#ffe18c;box-shadow:inset 0 0 0 4px #d67c00}
-.lesson:disabled{opacity:.55;cursor:default;box-shadow:none}main>progress{width:100%;accent-color:#6931b6}
-.shortcuts,.tabs{display:flex;gap:10px;margin:18px 0 12px}
-.shortcuts button,.tabs button{flex:1;font-size:14px;padding-inline:5px}
-.shortcuts button{background:#ece2ff;color:#522491;box-shadow:0 3px #ccafea}
-.shortcuts button:last-child{background:#ffe9a5;color:#65401c;box-shadow:0 3px #efc16e}
-.land{width:100%;display:block;border-radius:24px;box-shadow:0 4px #84a84c}
-.album .card{font-size:12px;padding:10px 6px;justify-content:flex-start}
-.sticker{font-size:38px;filter:drop-shadow(0 3px white);padding-bottom:8px}
-.record{padding:12px 0;border-bottom:1px solid #e4dccf}.record strong{font-size:18px}.record small{letter-spacing:0;text-transform:none}
-.certificate svg{width:100%;height:auto}
-dialog:has(.certificate){width:min(94%,800px)}
-.download{display:block;border-radius:15px;background:#6421b7;color:white;padding:14px;text-decoration:none}
-.quest input[type=range]{width:100%;accent-color:#6421b7}
-button:disabled{opacity:.55;cursor:default}
+body{padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+.hero{min-height:185px;display:flex;flex-direction:column;justify-content:center}
+.hero h1{margin-bottom:0}
+.choice{width:100%;justify-content:flex-start;text-align:left;margin-top:18px;gap:16px;font-size:21px}
+.choice small{display:block;text-transform:none;letter-spacing:0;font-size:14px;color:inherit;font-weight:600;margin-top:4px}
+.row h2{margin:0}.card small{font-size:16px}
+.note{min-height:68px;margin:12px auto;padding:10px 14px}
+.board{width:min(100%,55vh);width:min(100%,55svh);aspect-ratio:1;grid-template-rows:repeat(8,1fr);margin:12px auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.board button{min-width:0;aspect-ratio:auto;touch-action:none;transition:none}
+.board button:active{transform:none}
+.board svg{position:absolute;inset:4%;width:92%;height:92%;pointer-events:none;will-change:auto}
+.board .last{background:#ffe38b}
+.board .target:after{content:'';width:25%;aspect-ratio:1;background:#087657;border-radius:50%;position:absolute}
+.board .target:has(svg):after{width:85%;border:3px solid #008354;background:transparent}
+.board .over{box-shadow:inset 0 0 0 4px #008354}
+.board .moving{z-index:2}
+.board .moving svg{filter:drop-shadow(0 3px 2px #27194366)}
+.board .danger{background:#ff9892}
+.actions button{flex:1}
+button:disabled{opacity:.65;cursor:default}
+.actions svg{width:40px;height:40px}.note div{flex:1}

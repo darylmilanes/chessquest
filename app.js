@@ -37,7 +37,7 @@ modal.addEventListener('pointerdown',e=>{
  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close();
 });
 player.onclick=()=>{
- show('<small>ChessQuest · v2.2</small><h2>Who’s playing?</h2><section></section><button class="purple" id="add">+ New player</button><button id="edit">Edit my profile</button><button id="parents">Parent dashboard</button><p>Profiles stay on this device.</p>');
+ show('<small>ChessQuest · v2.3</small><h2>Who’s playing?</h2><section></section><button class="purple" id="add">+ New player</button><button id="edit">Edit my profile</button><p>Profiles stay on this device.</p>');
  data.players.forEach((p,i)=>{
  const b=document.createElement('button');
  b.innerHTML=art(p.avatar,36)+'<b></b>'+(p===me?' ✓':'');
@@ -47,7 +47,6 @@ player.onclick=()=>{
  });
  $('#add').onclick=()=>profile(false);
  $('#edit').onclick=()=>profile(true);
- $("#parents").onclick=()=>{modal.close();go(9)};
 };
 function profile(edit){
  let avatar=edit?me.avatar:0;
@@ -67,74 +66,124 @@ function profile(edit){
  save();modal.close();go(0)
  }
 }
-function meet(i){
- if(!me.seen.includes(i)){me.seen.push(i);save();render()}
- const [name,type,line]=friends[i];
- show(`${art(i,132)}<h2>Hi, I’m ${name} the ${type}!</h2><p>${line}</p><button class="gold" id="find">Find me on the board</button>`);
- $('#find').onclick=()=>{modal.close();go(1,i)}
+function go(){
+ window.scrollTo(0,0);
+ player.innerHTML=art(me.avatar,32)+'<b></b>⌄';
+ player.querySelector('b').textContent=me.name;
+ main.innerHTML='<div class="hero"><img src="icon-512.png" alt=""><small>ChessQuest</small><h1>Let’s play<br>chess!</h1></div><button class="choice gold" id="learn">'+art(0,64)+'<div>Learn<small>See how each piece moves</small></div></button><button class="choice purple" id="play">'+art(2,64)+'<div>Play<small>With Pip or a friend</small></div></button>';
+ $('#learn').onclick=learn;
+ $('#play').onclick=playMenu
 }
-const paths=['M3 11L12 3L21 11V21H15V14H9V21H3Z','M3 3H21V21H3ZM9 3V21M15 3V21M3 9H21M3 15H21','M4 21V17L8 14L9 11C1 5 9 2 12 2S23 5 15 11L16 14L20 17V21ZM7 14H17M4 17H20','M3 4H9L12 6L15 4H21V19H15L12 21L9 19H3Z M12 6V21','M6 6H18Q21 6 22 19L17 16H7L2 19Q3 6 6 6ZM6 11H12M9 8V14M16 10H18M16 13H18'];
-function go(n,target){
- page=n;render(target);window.scrollTo(0,0)
+function heading(title,back){
+ main.innerHTML='<div class="row"><button id="back">‹ Back</button><h2>'+title+'</h2></div>';
+ $('#back').onclick=back;
+ window.scrollTo(0,0)
 }
-function render(target){
- stopComputer();
- player.innerHTML=art(me.avatar,32)+'<b></b>⌄';player.querySelector('b').textContent=me.name;
- $('nav').innerHTML=['Home','Board','Friends','Learn','Play'].map((label,i)=>`<button aria-current="${page===i}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="${paths[i]}"/></svg>${label}</button>`).join('');
- document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>go(i));
- if(page===7)return kingdom();
- if(page===8)return dailyPage();
- if(page===9)return parents();
- if(page===11)return championship();
- if(page===10)return tactics();
- if(page===6)return adventure();
- if(page===5)return battle();
- if(page===1)return board(target);
- if(page===3)return academy();
- if(page===4)return arcade();
- main.innerHTML=(page===0?`<div class="hero"><img src="icon-512.png" alt=""><small>✦ ChessQuest</small><h1>Welcome to<br>the Kingdom</h1><button class="gold" id="start">Start learning →</button></div>`:'<h1>Kingdom friends</h1><p>Tap a friend to discover their chess piece.</p>')+
- `<div class="row"><h2>Meet the heroes</h2><small>${me.seen.length} of 6 met</small></div>${cards()}<div class="note">${art(me.avatar,50)}${me.seen.length===6?'You met everyone! Can you find all six kinds of pieces on the board?':'Tap a hero to say hello. Then try to find them on the board!'}</div>`;
- if($('#start')){$('#start').onclick=()=>go(3);lesson('arcade',2,'Play and Discover',games.filter((_,i)=>me.wins?.['game'+i]).length+' of 12 games completed',()=>go(4))}
- if(page===0){
- const shortcuts=document.createElement("div");shortcuts.className="shortcuts";
- shortcuts.innerHTML="<button id=journey>⚑ Adventure</button><button id=realm>♛ My Kingdom</button>";
- $(".hero").after(shortcuts);$("#journey").onclick=()=>go(6);$("#realm").onclick=()=>go(7)
- const daily=document.createElement("button");daily.className="lesson";daily.innerHTML=art(0,40)+"<div>Daily adventure<small>"+(me.day?.date===dayKey()?me.day.finished.length:0)+" of 3 complete</small></div>→";daily.onclick=()=>go(8);shortcuts.after(daily);
- }
- if(page===0)battleLink();
- main.querySelectorAll('.card').forEach((b,i)=>b.onclick=()=>meet(i))
+function learn(){
+ heading('Pick a piece',go);
+ main.insertAdjacentHTML('beforeend','<p>Watch it move. Then try it yourself!</p>'+cards(true));
+ main.querySelectorAll('.card').forEach((b,i)=>b.onclick=()=>lessonBoard(i))
 }
-function board(target){
- main.innerHTML='<small>Board explorer</small><h1>Explore the board</h1><div role="status" class="note"></div><div class="board"></div><div class="row"><button id="flip">↻ Flip board</button><button class="purple" id="reset">Show all pieces</button></div>';
- let flipped=false;
- const hint=$('.note'),grid=$('.board');
- function draw(){
- grid.replaceChildren();
- hint.innerHTML=target==null?'Tap any square to see its name. Can you find a king?':art(target,48)+'Find '+friends[target][0]+' the '+friends[target][1]+'!';
- for(let k=0;k<64;k++){
- const n=flipped?63-k:k,x=n%8,y=Math.floor(n/8),pos='abcdefgh'[x]+(8-y);
- const id=y===0||y===7?[1,2,3,4,5,3,2,1][x]:y===1||y===6?0:null;
- const label=id==null?'Empty square':(y<2?'Black ':'White ')+friends[id][1];
- const b=document.createElement('button');
- b.className=((x+y)%2?'dark ':'')+(y>5?'white':'');
- b.setAttribute('aria-label',pos+' '+label);
- b.innerHTML='<em>'+pos+'</em>'+(id==null?'':'♟♜♞♝♛♚'[id]);
- b.onclick=()=>{
- grid.querySelector('.selected')?.classList.remove('selected');b.classList.add('selected');
- let message=label+' on '+pos+'.';
- if(target!=null){
- if(target===id){message='You found '+friends[id][0]+'! '+message;target=null}
- else message+=' Try the '+friends[target][1].toLowerCase()+'.'
- }
- hint.innerHTML=art(target??id??me.avatar,44)+message;
- };
- grid.append(b)
- }
- }
- $('#flip').onclick=()=>{flipped=!flipped;draw()};
- $('#reset').textContent='Find a hero';
- $('#reset').onclick=()=>{target=Math.floor(Math.random()*6);draw()};
- draw()
+function boardPage(title,back,id){
+ heading(title,back);
+ main.insertAdjacentHTML('beforeend','<div class="note">'+art(id,48)+'<div id="tip" role="status"></div></div><div class="board"></div><div class="row actions"></div>')
 }
-render();
+function message(text){$('#tip').textContent=text}
+function action(text,fn,style=''){
+ const b=document.createElement('button');b.className=style;b.textContent=text;b.onclick=fn;
+ $('.actions').append(b);return b
+}
+const basics=['Go forward one square. On your first turn you can go two.','Go straight up, down or across.','Jump two squares, then one to the side.','Slide along a diagonal.','Go straight or diagonally.','Take one safe step in any direction.'];
+function lessonBoard(id,capture=false){
+ boardPage(friends[id][1],learn,id);
+ const a=id===0?(capture?36:52):35;
+ const board=position({[a]:id});
+ if(capture)board[27]=6;
+ const choices=moves(board,a).filter(b=>!capture||b===27).map(b=>({a,b}));
+ const sample=choices.find(m=>m.b===(capture?27:[44,11,18,14,38,28][id]));
+ const prompt=capture?'Pawns take pieces one step diagonally.':basics[id];
+ function ready(){
+ const ui=chessBoard(board,choices,m=>{
+ chessBoard(moved(board,a,m.b),[],()=>{},message,[a,m.b]);
+ $('.actions').replaceChildren();
+ if(demo){
+ message('Your turn! '+prompt);
+ action('Try it',ready,'gold')
+ }else{
+ message('Well done! '+prompt);
+ action('Again',ready);
+ if(id===0&&!capture)action('Take a pawn',()=>lessonBoard(0,true),'purple');
+ else action('Pick a piece',learn,'purple')
+ }
+ },message);
+ let demo=false;
+ ui.select(a);message(prompt);
+ $('.actions').replaceChildren();
+ action('Show me',()=>{if(ui.available()){demo=true;ui.slide(sample)}},'purple');
+ action('Try another piece',learn)
+ }
+ ready()
+}
+function playMenu(){
+ heading('Play chess',go);
+ if(me.basic&&!me.basic.end)actionMenu('Keep playing',me.basic.pip?'With Pip':'With a friend',5,matchBoard);
+ actionMenu('Play Pip','You play White',0,()=>startBasic(true));
+ actionMenu('Two players','Take turns on this board',2,()=>startBasic(false))
+}
+function actionMenu(title,sub,id,fn){
+ const b=document.createElement('button');b.className='choice';b.innerHTML=art(id,54)+'<div>'+title+'<small>'+sub+'</small></div>';b.onclick=fn;main.append(b)
+}
+function startBasic(pip){
+ function begin(){
+ modal.close();
+ const s=state();
+ me.basic={s,pip,keys:[signature(s,legal(s))],last:[]};save();matchBoard()
+ }
+ if(me.basic&&!me.basic.end&&me.basic.last.length){
+ show('<h2>Start a new game?</h2><p>This replaces the game you’re playing.</p><button class="gold" id="begin">Start over</button>');
+ $('#begin').onclick=begin
+ }else begin()
+}
+function matchBoard(){
+ const game=me.basic,s=game.s,list=legal(s),bot=game.pip&&s.black&&!game.end;
+ const side=s.black?'Black':'White',check=checked(s);
+ boardPage(game.pip?'Play Pip':'Two players',playMenu,game.pip?0:5);
+ function commit(m){
+ const next=advance(s,m),options=legal(next),id=signature(next,options);
+ game.keys.push(id);
+ const count=game.keys.filter(k=>k===id).length;
+ const finish=ending(next,options,count);
+ game.s=next;game.last=[m.a,m.b];
+ if(finish)game.end=finish==='Checkmate'?'Checkmate! '+side+' wins.':'Draw • '+finish;
+ save();matchBoard()
+ }
+ function arrived(m){
+ if(!m.promote||bot)return commit(m);
+ // Keep the pawn on its landing square while choosing the new piece.
+ chessBoard(moved(s.board,m.a,m.b),[],()=>{},message,[m.b]);
+ message('Pick a new piece!');
+ $('.actions').replaceChildren();
+ for(const id of [4,1,3,2]){
+ const b=action('',()=>commit({...m,promote:id}));
+ b.innerHTML=pieceSVG(id+(s.black?6:0));b.setAttribute('aria-label',friends[id][1])
+ }
+ }
+ const ui=chessBoard(s.board,bot||game.end?[]:list,arrived,message,game.last,check?s.board.indexOf(s.black?11:5):-1);
+ if(game.end){message(game.end);action('Play again',()=>startBasic(game.pip),'gold');return}
+ if(bot){
+ message('Watch Pip’s move.');
+ const move=pick(list);
+ setTimeout(()=>ui.slide(move),600);
+ return
+ }
+ message((check?'Check! Protect your king. ':'')+side+' to move. Tap or drag a piece.');
+ action('Help me',()=>{
+ if(!ui.available())return;const m=pick(list);ui.select(m.a);
+ message('Try the '+friends[s.board[m.a]%6][1].toLowerCase()+'. Move it to green.')
+ },'purple');
+ if(s.quiet>=100||game.keys.filter(x=>x===game.keys.at(-1)).length>=3){
+ action('Claim draw',()=>{if(!ui.available())return;game.end='Draw';save();matchBoard()})
+ }
+}
+go();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js');
