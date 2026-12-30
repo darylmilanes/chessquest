@@ -36,7 +36,7 @@ modal.addEventListener('pointerdown',e=>{
  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close();
 });
 player.onclick=()=>{
- show('<small>ChessQuest · v1.4</small><h2>Who’s playing?</h2><section></section><button class="purple" id="add">+ New player</button><button id="edit">Edit my profile</button><p>Profiles stay on this device.</p>');
+ show('<small>ChessQuest · v1.5</small><h2>Who’s playing?</h2><section></section><button class="purple" id="add">+ New player</button><button id="edit">Edit my profile</button><p>Profiles stay on this device.</p>');
  data.players.forEach((p,i)=>{
  const b=document.createElement('button');
  b.innerHTML=art(p.avatar,36)+'<b></b>'+(p===me?' ✓':'');
@@ -79,12 +79,14 @@ function render(target){
  player.innerHTML=art(me.avatar,32)+'<b></b>⌄';player.querySelector('b').textContent=me.name;
  $('nav').innerHTML=['Home','Board','Friends','Learn','Play'].map((label,i)=>`<button aria-current="${page===i}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="${paths[i]}"/></svg>${label}</button>`).join('');
  document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>go(i));
+ if(page===5)return battle();
  if(page===1)return board(target);
  if(page===3)return academy();
  if(page===4)return arcade();
  main.innerHTML=(page===0?`<div class="hero"><img src="icon-512.png" alt=""><small>✦ ChessQuest</small><h1>Welcome to<br>the Kingdom</h1><button class="gold" id="start">Start learning →</button></div>`:'<h1>Kingdom friends</h1><p>Tap a friend to discover their chess piece.</p>')+
  `<div class="row"><h2>Meet the heroes</h2><small>${me.seen.length} of 6 met</small></div>${cards()}<div class="note">${art(me.avatar,50)}${me.seen.length===6?'You met everyone! Can you find all six kinds of pieces on the board?':'Tap a hero to say hello. Then try to find them on the board!'}</div>`;
  if($('#start')){$('#start').onclick=()=>go(3);lesson('arcade',2,'Play and Discover',games.filter((_,i)=>me.wins?.['game'+i]).length+' of 12 games completed',()=>go(4))}
+ if(page===0)battleLink();
  main.querySelectorAll('.card').forEach((b,i)=>b.onclick=()=>meet(i))
 }
 function board(target){

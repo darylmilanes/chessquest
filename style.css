@@ -50,3 +50,10 @@ nav{gap:0}nav button{padding-inline:1px}
 .quest .board button{padding:0}
 .quest .board button em{font-size:8px}
 @media(max-width:380px){.quest .board button em{font-size:7px}}
+.match .board{width:min(100%,57vh)}
+.match .board.flipped,.match .flipped button{transform:rotate(180deg)}
+.match .previous:not(.mark):not(.origin){background:#f9dc86}
+.match .note{overflow-wrap:anywhere;min-height:46px;padding:10px}
+.match .row button{flex-shrink:0;padding:9px}
+.match details{padding:16px 0;color:#655581;cursor:pointer}
+.match details p{line-height:2;word-spacing:6px}

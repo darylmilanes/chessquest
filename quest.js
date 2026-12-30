@@ -200,6 +200,7 @@ const games=[
 ];
 function arcade(){
  main.innerHTML='<small>ChessQuest Arcade</small><h1>Play and Discover</h1>';
+ battleLink();
  games.forEach(([i,name,sub],j)=>lesson('game'+j,i,name,sub,()=>game(j)))
 }
 const indices=Array.from({length:64},(_,n)=>n);
