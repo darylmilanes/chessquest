@@ -65,6 +65,7 @@ function chessBoard(board,list,onMove,tip,last=[],danger=-1,practice=null){
  const victim=m.pass??m.b;
  if(board[victim]!=null&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
  const target=cells[victim].querySelector('svg');
+ if(document.querySelector('.arena'))jobs.push(collectPiece(board[victim],cells[victim],Number(board[m.a]>=6),release?0:board[m.a]%6===2?475:240));
  const delay=release?0:board[m.a]%6===2?475:240;
  cells[victim].style.setProperty("--impact",delay+"ms");
  const vanish=target.animate([
@@ -77,7 +78,7 @@ function chessBoard(board,list,onMove,tip,last=[],danger=-1,practice=null){
  }
  if(m.castle!=null)jobs.push(glide(m.castle,(m.a+m.b)/2));
  await Promise.all(jobs);
- if(alive())onMove(m)
+ if(alive()){effect(board[victim]!=null?"capture":"move");onMove(m)}
  }
  function warn(n,source=from){
  const text=practice?.retry||tapAdvice(board,list,source,n,danger);

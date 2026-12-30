@@ -39,7 +39,7 @@ modal.addEventListener('pointerdown',e=>{
  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close();
 });
 player.onclick=()=>{
- show('<small>ChessQuest · v2.7</small><h2>Who’s playing?</h2><section></section><button class="purple" id="add">+ New player</button><button id="edit">Edit my profile</button><p>Profiles stay on this device.</p>');
+ show('<small>ChessQuest · v2.8</small><h2>Who’s playing?</h2><section></section><button class="purple" id="add">+ New player</button><button id="edit">Edit my profile</button><button id="refresh">Refresh app</button><p>Profiles stay on this device.</p>');
  data.players.forEach((p,i)=>{
  const b=document.createElement('button');
  b.innerHTML=portrait(p,36)+'<b></b>'+(p===me?' ✓':'');
@@ -47,6 +47,7 @@ player.onclick=()=>{
  b.onclick=()=>{me=p;data.active=i;save();modal.close();go(0)};
  $('section').append(b)
  });
+ $('#refresh').onclick=refreshApp;
  $('#add').onclick=()=>profile(false);
  $('#edit').onclick=()=>profile(true);
 };
@@ -74,6 +75,7 @@ function profile(edit,welcome=false){
  }
 }
 function go(){
+ stopBot();music(null);
  main.classList.remove("tabletop");
  window.scrollTo(0,0);
  player.innerHTML=portrait(me,32)+'<b></b>⌄';
@@ -82,7 +84,8 @@ function go(){
  $('#learn').onclick=learn;
  $('#play').onclick=playMenu
 }
-function heading(title,back){
+function heading(title,back,theme='learn'){
+ stopBot();music(theme);
  main.classList.remove("tabletop");
  main.innerHTML='<div class="row"><button id="back">‹ Back</button><h2>'+title+'</h2></div>';
  $('#back').onclick=back;
@@ -91,12 +94,13 @@ function heading(title,back){
 function learn(){
  heading('Pick a piece',go);
  main.insertAdjacentHTML('beforeend','<p>Watch it move. Then try it yourself!</p>'+cards(true));
- main.querySelectorAll('.card').forEach((b,i)=>b.onclick=()=>lessonBoard(i))
+ main.querySelectorAll('.card').forEach((b,i)=>b.onclick=()=>lessonBoard(i));
+ actionMenu('How to win','Protect your king • Checkmate',5,()=>goal(0))
  actionMenu("Take a piece","Learn to capture",2,captureMenu)
  actionMenu("Special moves","Pawn tricks and castling",0,specialMenu)
 }
-function boardPage(title,back,id){
- heading(title,back);
+function boardPage(title,back,id,theme){
+ heading(title,back,theme);
  main.classList.add("tabletop");
  main.insertAdjacentHTML('beforeend','<div class="note">'+art(id,48)+'<div id="tip" role="status"></div></div><div class="board"></div><div class="row actions"></div>')
 }
@@ -170,7 +174,7 @@ function lessonBoard(id,capture=false){
  }
 }
 function playMenu(){
- heading('Play chess',go);
+ heading('Play chess',go,null);
  const toggle=document.createElement('button');
  toggle.className='depth';
  function refresh(){
@@ -179,20 +183,20 @@ function playMenu(){
  }
  toggle.onclick=()=>{me.depth=!me.depth;refresh();save()};
  refresh();main.append(toggle);
- if(me.basic&&!me.basic.end)actionMenu('Keep playing',me.basic.pip?'With Pip':'With a friend',5,matchBoard);
- actionMenu('Play Pip','You play White',0,()=>startBasic(true));
- actionMenu('Two players','Take turns on this board',2,()=>startBasic(false))
+ if(me.basic&&!me.basic.end)actionMenu('Keep playing',me.basic.pip?'With '+computerName(me.basic):'Two players',5,matchBoard);
+ actionMenu('Play the computer','Choose a friend • 6 levels',0,pickLevel);
+ actionMenu('Two players','Take turns on this board',2,pickFriend)
 }
 function actionMenu(title,sub,id,fn){
  const b=document.createElement('button');b.className='choice';b.innerHTML=art(id,54)+'<div>'+title+'<small>'+sub+'</small></div>';b.onclick=fn;main.append(b)
 }
-function startBasic(pip){
+function startBasic(pip,level=0,friend='Friend',restart=false){
  function begin(){
  modal.close();
  const s=state();
- me.basic={s,pip,keys:[signature(s,legal(s))],last:[]};save();matchBoard()
+ me.basic={s,pip,level,friend,history:[],keys:[signature(s,legal(s))],last:[]};save();matchBoard()
  }
- if(me.basic&&!me.basic.end&&me.basic.last.length){
+ if(!restart&&me.basic&&!me.basic.end&&me.basic.last.length){
  show('<h2>Start a new game?</h2><p>This replaces the game you’re playing.</p><button class="gold" id="begin">Start over</button>');
  $('#begin').onclick=begin
  }else begin()
@@ -200,16 +204,19 @@ function startBasic(pip){
 function matchBoard(){
  const game=me.basic,s=game.s,list=legal(s),bot=game.pip&&s.black&&!game.end;
  const side=s.black?'Black':'White',check=checked(s);
- boardPage(game.pip?'Play Pip':'Two players',playMenu,game.pip?0:5);
+ restoreHistory(game);
+ boardPage(game.pip?'Play '+computerName(game):'Two players',playMenu,game.pip?opponents[game.level||0]:5,game.end?null:'battle');
+ seats(game);
  $('.board').classList.toggle('sculpted',!!me.depth);
  function commit(m){
  const next=advance(s,m),options=legal(next),id=signature(next,options);
- game.keys.push(id);
+ game.history.push(m);game.keys.push(id);
  const count=game.keys.filter(k=>k===id).length;
  const finish=ending(next,options,count);
  game.s=next;game.last=[m.a,m.b];
  if(finish)game.end=finish==='Checkmate'?'Checkmate! '+side+' wins.':'Draw • '+finish;
  save();matchBoard()
+ if(!finish&&checked(next))effect("check");
  const event=finish||(checked(next)?'Check!':m.promote?'Promotion!':m.castle!=null?'Castled!':m.pass||s.board[m.b]!=null?'Captured!':'');
  if(!finish&&event&&event!=='Captured!')celebrate(event,event!=='Check!')
  }
@@ -225,11 +232,10 @@ function matchBoard(){
  }
  }
  const ui=chessBoard(s.board,bot||game.end?[]:list,arrived,message,game.last,check?s.board.indexOf(s.black?11:5):-1);
- if(game.end){finale(game.end);message(game.end);action('Play again',()=>startBasic(game.pip),'gold');return}
+ if(game.end){finale(game.end);message(game.end);action('Play again',()=>startBasic(game.pip,game.level,game.friend),'gold');if(!game.end.includes('resignation'))matchControls(game,ui,false);return}
  if(bot){
- message('Watch Pip’s move.');
- const move=pick(list);
- setTimeout(()=>ui.slide(move),check?1250:800);
+ message('Watch '+computerName(game)+'’s move.');
+ matchControls(game,ui,true);botTurn(game,list,ui,check?1250:750);
  return
  }
  message((check?'Check! Protect your king. ':'')+side+' to move. Tap or drag a piece.');
@@ -237,6 +243,7 @@ function matchBoard(){
  if(!ui.available())return;const m=pick(list);ui.select(m.a);
  message('Try the '+friends[s.board[m.a]%6][1].toLowerCase()+'. Move it to green.')
  },'purple');
+ matchControls(game,ui,false);
  if(s.quiet>=100||game.keys.filter(x=>x===game.keys.at(-1)).length>=3){
  action('Claim draw',()=>{if(!ui.available())return;game.end='Draw';save();matchBoard()})
  }
@@ -252,9 +259,10 @@ function celebrate(label,stars=false){
  setTimeout(()=>banner.remove(),1450)
 }
 function finale(result){
- const mate=result.startsWith('Checkmate'),stale=result.includes('Stalemate');
- const title=mate?'Checkmate!':stale?'Stalemate!':'Draw!';
- const detail=mate?result.split('! ')[1]:stale?'No safe move. It’s a draw!':result.split(' • ')[1]||'A tie. Well played!';
+ const resigned=result.includes('resignation'),mate=result.startsWith('Checkmate')||resigned,stale=result.includes('Stalemate');
+ if(mate)effect('victory');
+ const title=resigned?'Game over':mate?'Checkmate!':stale?'Stalemate!':'Draw!';
+ const detail=resigned?result:mate?result.split('! ')[1]:stale?'No safe move. It’s a draw!':result.split(' • ')[1]||'A tie. Well played!';
  const scene=document.createElement('div');
  scene.className='finale '+(mate?'victory':'tie');
  scene.setAttribute('role','status');
@@ -271,10 +279,10 @@ function finale(result){
 let needsProfile=!lastSaved||(data.players.length===1&&me.name==='Explorer'&&me.guard==null&&!data.welcomed);
 function intro(){
  const el=$('#intro');
- el.hidden=false;
+ introAudio(true);el.hidden=false;
  function finish(){
  clearTimeout(intro.timer);
- el.hidden=true;
+ introAudio(false);el.hidden=true;
  if(needsProfile&&!modal.open){
  needsProfile=false;
  data.welcomed=true;
@@ -282,6 +290,15 @@ function intro(){
  }
  }
  el.onclick=finish;
+ const listen=document.querySelector('#listen');
+ if(listen){
+ listen.hidden=!enabled||context?.state==='running';
+ listen.onclick=e=>{
+ e.stopPropagation();unlock();listen.hidden=true;
+ clearTimeout(intro.timer);intro.timer=setTimeout(finish,4650);
+ el.getAnimations({subtree:true}).forEach(a=>{a.currentTime=0;a.play()})
+ }
+ }
  el.getAnimations({subtree:true}).forEach(a=>{a.currentTime=0;a.play()});
  clearTimeout(intro.timer);
  intro.timer=setTimeout(finish,matchMedia('(prefers-reduced-motion: reduce)').matches?950:4650)

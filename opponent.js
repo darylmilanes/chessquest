@@ -1,5 +1,6 @@
 // Dedicated worker. The same move generator drives local play and search.
-importScripts('quest.js','king.js');
+importScripts('rules.js');
+function shuffle(list){for(let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}return list}
 const values=[100,500,320,330,900,0];
 function priority(s,m){
  const captured=s.board[m.b];

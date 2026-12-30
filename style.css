@@ -207,3 +207,38 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 .lightweight .guards{filter:none}
 .lightweight #intro:before,.lightweight .rays{animation:none;width:100%;height:100%}
 .lightweight .medal{box-shadow:none}
+#sound{padding:6px;background:transparent;box-shadow:none;margin-left:auto}
+#player{margin-left:0;min-width:0}
+@media(max-width:410px){header{gap:4px}header strong{font-size:19px}#player{max-width:35%;padding-inline:5px}}
+@media(max-width:350px){header>img{width:30px;height:30px}#player .face,#player svg{display:none}}
+.arena{width:min(100%,55svh);margin:auto}
+.arena .board{width:100%;margin:5px auto}
+.seat{display:flex;align-items:center;gap:6px;padding:4px 7px;min-height:42px;border-radius:15px;background:#eee9e1;font-size:13px}
+.seat.turn{background:#ffe9a1;box-shadow:inset 0 0 0 2px #edb732}
+.seat small{font-size:10px;letter-spacing:0;white-space:nowrap}
+.seat b{max-width:27%}
+.seat strong{font-size:14px}
+.loot{display:flex;flex:1;min-width:0;align-items:center;flex-wrap:wrap;min-height:18px}
+.loot svg{width:19px;height:19px;margin-right:-4px}
+.flying{position:fixed;pointer-events:none;z-index:17}
+.flying svg{width:100%;height:100%}
+.tabletop .actions{flex-wrap:wrap}
+.tabletop .actions button{white-space:nowrap;padding-inline:8px}
+.updating{position:fixed;bottom:12%;left:50%;transform:translateX(-50%);z-index:30;background:#32175d;color:white;padding:14px 20px;border-radius:25px;display:flex;align-items:center;gap:10px;white-space:nowrap}
+.updating:before{content:'';width:14px;height:14px;border-radius:50%;border:2px solid #ffffff60;border-top-color:#ffcf46;animation:spin .8s linear infinite}
+@media(min-width:600px) and (orientation:portrait){
+ .arena{width:min(100%,max(340px,calc(100svh - 455px)))}
+ .tabletop .arena .board{width:100%}
+}
+@media(min-width:560px) and (orientation:landscape){
+ .tabletop:has(.arena){--edge:min(760px,max(172px,calc(var(--room) - 100px)),calc(100% - var(--side) - var(--gap)))}
+ .arena{grid-area:1/1/6/2;width:100%;align-self:center}
+}
+@media(orientation:landscape) and (max-height:540px){
+ .seat{min-height:28px;padding:1px 4px;gap:3px;font-size:11px}
+ .seat svg,.seat .face{width:22px!important;height:22px!important}
+ .seat .loot svg{width:14px!important;height:14px!important}
+ .tabletop:has(.arena){--edge:min(max(172px,calc(var(--room) - 66px)),calc(100% - var(--side) - var(--gap)))}
+}
+#listen{position:absolute;bottom:max(4%,env(safe-area-inset-bottom));background:#22093acc;color:#fff;border:1px solid #fff6;box-shadow:none}
+#listen[hidden]{display:none}
