@@ -1,10 +1,12 @@
 function battleLink(){
- lesson('battle',5,'Ready for Battle',me.match?'Resume or start a match':'Two players • One device',()=>go(5))
+ lesson('battle',5,'Ready for Battle',me.match?'Resume or start a match':'Play a friend or a royal opponent',()=>go(5))
 }
 function battle(){
+ stopComputer();
  main.innerHTML='<small>Ready for Battle</small><h1>Chess table</h1>';
  if(me.match)lesson('resume',1,me.match.result?'View last game':'Resume game',me.match.log.length+' moves played',table);
  lesson('local',2,'Two players','Pass the device after each turn',localSetup);
+ opponentMenu();
  if(me.history?.length){
  const title=document.createElement('h2');title.textContent='Recent games';main.append(title);
  for(const entry of me.history){
@@ -32,6 +34,7 @@ function newMatch(names,auto,bot){
  save();table()
 }
 function result(g,reason,winner){
+ if(g.bot!=null&&winner===0){me.crowns??={};me.crowns[g.bot]=(me.crowns[g.bot]||0)+1}
  g.result=winner==null?'Draw • '+reason:g.names[winner]+' wins • '+reason;
  me.history=[g.names.join(' vs ')+' — '+g.result,...(me.history||[])].slice(0,12);
  save()
@@ -51,7 +54,9 @@ function playMove(m){
  save();table()
 }
 function table(){
+ stopComputer();
  const g=me.match,s=g.s,side=Number(s.black),list=legal(s);
+ const thinking=g.bot!=null&&s.black&&!g.result;
  const turn=g.names[side]+' • '+(side?'Black':'White');
  const check=checked(s);
  const status=g.result||turn+(check?' • Check!':' to move');
@@ -65,7 +70,7 @@ function table(){
  function draw(from=-1){
  const options=list.filter(m=>m.a===from);
  const grid=paint(s.board,n=>{
- if(g.result)return;
+ if(g.result||thinking)return;
  if(n===from)return draw();
  const optionsHere=options.filter(m=>m.b===n);
  if(claiming&&optionsHere.length){
@@ -90,7 +95,8 @@ function table(){
  say(from<0?status:titleOf(s.board[from])+' on '+square(from)+' • Tap a green square.')
  }
  draw();
- if(g.result){control('New game',battle);return}
+ if(g.result){control('New game',battle);if(g.bot!=null)control('Rematch',()=>newMatch(g.names,false,g.bot),'purple');return}
+ if(thinking){computerTurn(g,list);return}
  function confirmEnd(label,reason,winner){
  show('<h2>'+label+'</h2><p></p><button id="yes" class="purple">Confirm</button>');
  $('dialog p').textContent=winner==null?'Both players must agree.':g.names[side]+' will give up this game.';
@@ -98,9 +104,52 @@ function table(){
  }
  const claim=s.quiet>=100?'50-move rule':g.keys.filter(k=>k===g.keys.at(-1)).length>=3?'Threefold repetition':'';
  control('Show moves',()=>draw(pick(list).a),'purple');
- control(claim?'Claim draw':'Draw',()=>claim?(result(g,claim,null),table()):confirmEnd('Agree to a draw?','Agreement',null),'');
+ if(claim||g.bot==null)control(claim?'Claim draw':'Draw',()=>claim?(result(g,claim,null),table()):confirmEnd('Agree to a draw?','Agreement',null),'');
  control('Resign',()=>confirmEnd('Resign?','Resignation',1-side),'')
  if(!claim&&(s.quiet===99||new Set(g.keys).size<g.keys.length)){
  const request=document.createElement("button");request.className="lesson";request.textContent="Claim draw with next move";request.onclick=()=>{claiming=!claiming;request.textContent=claiming?"Cancel claim":"Claim draw with next move";draw();if(claiming)say("Select your intended move to check your claim.")};main.append(request)
  }
+}
+const ranks=[0,1,3,2,4,5];
+const strengths=['Beginner • Moves for fun','Easy • Spots captures','Developing • Looks for danger','Intermediate • Plans a reply','Advanced • Searches for tactics','Champion • Thinks further ahead'];
+function opponentMenu(){
+ const next=ranks.findIndex((_,i)=>!me.crowns?.[i]);
+ const heading=document.createElement('h2');
+ heading.textContent=next<0?'All six crowns earned!':'Royal Opponents';
+ main.append(heading);
+ ranks.forEach((id,i)=>{
+ const name=friends[id][0],wins=me.crowns?.[i];
+ const badge=wins?'♛ '+wins+' · ':i===next?'Next · ':'';
+ lesson('bot'+i,id,badge+name,strengths[i],()=>{
+ show(art(id,100)+'<h2>Challenge '+name+'</h2><p>'+strengths[i]+'</p><p>You play White. Make the first move!</p><button id="duel" class="gold">Play</button>');
+ $('#duel').onclick=()=>startGame([me.name,name],false,i)
+ })
+ })
+}
+var opponentWorker;
+function stopComputer(){
+ opponentWorker?.terminate();opponentWorker=null
+}
+function computerTurn(g,list){
+ say(g.names[1]+' is thinking…');
+ const boardEl=$('.board');
+ function finish(move){
+ if(!boardEl.isConnected||me.match!==g||page!==5)return;
+ stopComputer();playMove(move)
+ }
+ function failed(){
+ if(!boardEl.isConnected)return;
+ stopComputer();say('Could not load the opponent. Try again or return to Battle.');
+ control('Try again',table)
+ }
+ try{
+ const worker=new Worker('opponent.js');opponentWorker=worker;
+ worker.onmessage=e=>{
+ if(worker!==opponentWorker)return;
+ const m=list.find(x=>x.a===e.data.a&&x.b===e.data.b&&x.promote===e.data.promote);
+ if(m)setTimeout(()=>finish(m),320);else failed()
+ };
+ worker.onerror=()=>{if(worker===opponentWorker)failed()};
+ worker.postMessage({s:g.s,level:g.bot})
+ }catch{failed()}
 }

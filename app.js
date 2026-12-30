@@ -36,7 +36,7 @@ modal.addEventListener('pointerdown',e=>{
  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close();
 });
 player.onclick=()=>{
- show('<small>ChessQuest · v1.5</small><h2>Who’s playing?</h2><section></section><button class="purple" id="add">+ New player</button><button id="edit">Edit my profile</button><p>Profiles stay on this device.</p>');
+ show('<small>ChessQuest · v1.6</small><h2>Who’s playing?</h2><section></section><button class="purple" id="add">+ New player</button><button id="edit">Edit my profile</button><p>Profiles stay on this device.</p>');
  data.players.forEach((p,i)=>{
  const b=document.createElement('button');
  b.innerHTML=art(p.avatar,36)+'<b></b>'+(p===me?' ✓':'');
@@ -76,6 +76,7 @@ function go(n,target){
  page=n;render(target);window.scrollTo(0,0)
 }
 function render(target){
+ stopComputer();
  player.innerHTML=art(me.avatar,32)+'<b></b>⌄';player.querySelector('b').textContent=me.name;
  $('nav').innerHTML=['Home','Board','Friends','Learn','Play'].map((label,i)=>`<button aria-current="${page===i}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="${paths[i]}"/></svg>${label}</button>`).join('');
  document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>go(i));
