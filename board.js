@@ -20,6 +20,7 @@ function pathFrames(x,y,knight){
 function chessBoard(board,list,onMove,tip,last=[],danger=-1,practice=null){
  const grid=$('.board');
  grid.replaceChildren();
+ grid.ondragstart=e=>e.preventDefault();
  const drawPiece=grid.classList.contains("sculpted")?sculpt:pieceSVG;
  const cells=board.map((p,n)=>{
  const b=document.createElement('button');
@@ -29,6 +30,11 @@ function chessBoard(board,list,onMove,tip,last=[],danger=-1,practice=null){
  grid.append(b);return b
  });
  let from=-1,drag=null,busy=false;
+ function cursors(){
+ const origins=new Set(list.map(m=>m.a));
+ cells.forEach((cell,n)=>cell.classList.toggle('movable',origins.has(n)))
+ }
+ cursors();
  const alive=()=>cells[0].isConnected;
  const allowed=a=>list.some(m=>m.a===a);
  function select(a){
@@ -111,15 +117,20 @@ function chessBoard(board,list,onMove,tip,last=[],danger=-1,practice=null){
  if(busy||drag||!e.isPrimary||e.button!==0||!list.length)return;
  const a=hit(e);if(a<0)return;
  e.preventDefault();grid.setPointerCapture(e.pointerId);
- drag={a,x:e.clientX,y:e.clientY,id:e.pointerId}
+ drag={a,x:e.clientX,y:e.clientY,id:e.pointerId,mouse:e.pointerType==='mouse',
+ start:cells[0].getBoundingClientRect(),end:cells[63].getBoundingClientRect()}
  };
  grid.onpointermove=e=>{
  if(!drag||drag.id!==e.pointerId||!allowed(drag.a))return;
  const {a,x,y}=drag,dx=e.clientX-x,dy=e.clientY-y;
- if(!drag.transform&&Math.hypot(dx,dy)<6)return;
- if(!drag.transform){if(from!==a)select(a);cells[a].classList.add('moving');drag.svg=cells[a].querySelector('svg')}
+ if(!drag.transform&&Math.hypot(dx,dy)<(drag.mouse?3:6))return;
+ if(!drag.transform){if(from!==a)select(a);grid.classList.add('dragging');cells[a].classList.add('moving');drag.svg=cells[a].querySelector('svg')}
  if(!practice||practice.hints){
- const over=hit(e);
+ // Reuse geometry while dragging to avoid layout reads on every pointer event.
+ const {start,end}=drag;
+ const col=Math.floor(8*(e.clientX-start.left)/(end.right-start.left));
+ const row=Math.floor(8*(e.clientY-start.top)/(end.bottom-start.top));
+ const over=col>=0&&col<8&&row>=0&&row<8?row*8+col:-1;
  if(over!==drag.over){
  cells[drag.over]?.classList.remove('over');
  if(cells[over]?.classList.contains('target'))cells[over].classList.add('over');
@@ -132,6 +143,7 @@ function chessBoard(board,list,onMove,tip,last=[],danger=-1,practice=null){
  async function release(e,cancel){
  if(!drag||drag.id!==e.pointerId)return;
  const {a,transform,over}=drag;drag=null;
+ grid.classList.remove('dragging');
  const b=cancel?-1:hit(e);
  cells[over]?.classList.remove('over');
  if(!transform){if(!cancel&&(a===b||!allowed(a)))tap(a);return}
@@ -155,7 +167,7 @@ function chessBoard(board,list,onMove,tip,last=[],danger=-1,practice=null){
  cells[n].setAttribute('aria-label',square(n)+' '+(p==null?'empty':titleOf(p)))
  }
  });
- board=next;list=choices;practice.hints=hints;busy=false;select(origin)
+ board=next;list=choices;cursors();practice.hints=hints;busy=false;select(origin)
  }
  return {slide,select,resume,available:()=>!busy&&!drag}
 }

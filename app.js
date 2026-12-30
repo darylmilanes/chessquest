@@ -7,6 +7,8 @@ const friends=[
  ['Leo','King','Look for the cross on my crown. Keep me safe!','#ffcfac','#f59868','M31 61L20 26H45V19H37V10H45V3H55V10H63V19H55V26H80L69 61Z']
 ];
 const $=s=>document.querySelector(s), main=$('main'), modal=$('dialog'), player=$('#player');
+const lightweight=(navigator.deviceMemory||8)<=4||(navigator.hardwareConcurrency||8)<=4;
+document.body.classList.toggle('lightweight',lightweight);
 const key='chessquest:1';
 let data=JSON.parse(localStorage.getItem(key)||'null')||{players:[{name:'Explorer',avatar:0,seen:[]}],active:0};
 let me=data.players[data.active],page=0;
@@ -37,7 +39,7 @@ modal.addEventListener('pointerdown',e=>{
  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close();
 });
 player.onclick=()=>{
- show('<small>ChessQuest · v2.6</small><h2>Who’s playing?</h2><section></section><button class="purple" id="add">+ New player</button><button id="edit">Edit my profile</button><p>Profiles stay on this device.</p>');
+ show('<small>ChessQuest · v2.7</small><h2>Who’s playing?</h2><section></section><button class="purple" id="add">+ New player</button><button id="edit">Edit my profile</button><p>Profiles stay on this device.</p>');
  data.players.forEach((p,i)=>{
  const b=document.createElement('button');
  b.innerHTML=portrait(p,36)+'<b></b>'+(p===me?' ✓':'');
@@ -72,6 +74,7 @@ function profile(edit,welcome=false){
  }
 }
 function go(){
+ main.classList.remove("tabletop");
  window.scrollTo(0,0);
  player.innerHTML=portrait(me,32)+'<b></b>⌄';
  player.querySelector('b').textContent=me.name;
@@ -80,6 +83,7 @@ function go(){
  $('#play').onclick=playMenu
 }
 function heading(title,back){
+ main.classList.remove("tabletop");
  main.innerHTML='<div class="row"><button id="back">‹ Back</button><h2>'+title+'</h2></div>';
  $('#back').onclick=back;
  window.scrollTo(0,0)
@@ -93,6 +97,7 @@ function learn(){
 }
 function boardPage(title,back,id){
  heading(title,back);
+ main.classList.add("tabletop");
  main.insertAdjacentHTML('beforeend','<div class="note">'+art(id,48)+'<div id="tip" role="status"></div></div><div class="board"></div><div class="row actions"></div>')
 }
 function message(text){$('.note').classList.remove('warn');$('#tip').textContent=text}
@@ -254,7 +259,7 @@ function finale(result){
  scene.className='finale '+(mate?'victory':'tie');
  scene.setAttribute('role','status');
  scene.innerHTML='<div class="rays"></div><section><div class="medal">'+(mate?pieceSVG(result.includes('White')?5:11):pieceSVG(5)+pieceSVG(11))+'</div><strong>'+title+'</strong><p>'+detail+'</p></section>';
- for(let i=0;i<36;i++){
+ for(let i=0;i<(lightweight?12:36);i++){
  const spark=document.createElement('span');
  spark.style.cssText='--x:'+(i*37%100)+'%;--delay:'+(i%9)*.09+'s;--turn:'+(i*47)+'deg';
  scene.append(spark)
