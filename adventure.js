@@ -63,6 +63,7 @@ function missionComplete(key){
  $('.quest b').textContent='✓';
  $('#controls').replaceChildren();
  if(index%4===3)$('#controls').insertAdjacentHTML('beforeend','<p>'+worlds[index>>2][3]+'</p>');
+ if(index===route.length-1)control("Visit My Kingdom",()=>go(7));
  if(index+1<route.length)control(index%4===3?'Next world →':'Next quest →',()=>index%4===3?chapter((index+1)>>2):launchStop(index+1));
  control('World map',()=>go(6),'purple');
  say('★ '+route[index][1]+' complete!');

@@ -59,3 +59,10 @@ nav{gap:0}nav button{padding-inline:1px}
 .match details p{line-height:2;word-spacing:6px}
 .match .board .mark.suggested{background:#ffe18c;box-shadow:inset 0 0 0 4px #d67c00}
 .lesson:disabled{opacity:.55;cursor:default;box-shadow:none}main>progress{width:100%;accent-color:#6931b6}
+.shortcuts,.tabs{display:flex;gap:10px;margin:18px 0 12px}
+.shortcuts button,.tabs button{flex:1;font-size:14px;padding-inline:5px}
+.shortcuts button{background:#ece2ff;color:#522491;box-shadow:0 3px #ccafea}
+.shortcuts button:last-child{background:#ffe9a5;color:#65401c;box-shadow:0 3px #efc16e}
+.land{width:100%;display:block;border-radius:24px;box-shadow:0 4px #84a84c}
+.album .card{font-size:12px;padding:10px 6px;justify-content:flex-start}
+.sticker{font-size:38px;filter:drop-shadow(0 3px white);padding-bottom:8px}

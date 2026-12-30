@@ -35,12 +35,14 @@ function control(text,fn,css='gold'){
  const b=document.createElement('button');b.textContent=text;b.className=css;b.onclick=fn;$('#controls').append(b);return b
 }
 function done(key,replay){
+ const before=starsEarned();
  me.wins??={};me.wins[key]=(me.wins[key]||0)+1;save();
- if(page===6&&missionComplete(key))return;
+ if(page===6&&missionComplete(key)){rewardNotice(before,key);return}
  $('progress').value=$('progress').max;
  $('.quest b').textContent='✓';
  say('★ Quest complete! Great work!');
  $('#controls').replaceChildren();control('Play again',replay);control('Back to menu',()=>go(page),'purple')
+ rewardNotice(before,key);
 }
 function paint(board,tap,marks=[],origin=-1,items={}){
  const grid=document.createElement('div');grid.className='board';
