@@ -36,6 +36,7 @@ function control(text,fn,css='gold'){
 }
 function done(key,replay){
  me.wins??={};me.wins[key]=(me.wins[key]||0)+1;save();
+ if(page===6&&missionComplete(key))return;
  $('progress').value=$('progress').max;
  $('.quest b').textContent='✓';
  say('★ Quest complete! Great work!');
@@ -201,6 +202,7 @@ const games=[
 function arcade(){
  main.innerHTML='<small>ChessQuest Arcade</small><h1>Play and Discover</h1>';
  battleLink();
+ adventureLink();
  games.forEach(([i,name,sub],j)=>lesson('game'+j,i,name,sub,()=>game(j)))
 }
 const indices=Array.from({length:64},(_,n)=>n);

@@ -71,7 +71,7 @@ function royal(i){
  const next=advance(s,m);
  paint(next.board,()=>{},[b]);
  done('royal'+i,()=>royal(i));say(why);
- if(i+1<royalLessons.length)control('Next lesson →',()=>royal(i+1))
+ if(page!==6&&i+1<royalLessons.length)control('Next lesson →',()=>royal(i+1))
  },[],a);
  say(tip);
  control('Hint',()=>grid.children[b].classList.add('mark'),'purple')
