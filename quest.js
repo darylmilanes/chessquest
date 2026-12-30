@@ -17,6 +17,8 @@ function academy(){
  lesson('army',1,'Set up the board','Build both teams, step by step',arrange);
  main.insertAdjacentHTML("beforeend","<h2>Let’s Move</h2>");
  [1,3,4,2,5,0].forEach(i=>lesson("move"+i,i,friends[i][1],rules[i],()=>practice(i)));
+ main.insertAdjacentHTML("beforeend","<h2>Protect the King</h2>");
+ royalLessons.forEach(([label,tip],i)=>lesson("royal"+i,5,label,tip,()=>royal(i)));
 }
 function lesson(key,i,label,sub,action){
  const b=document.createElement('button');
