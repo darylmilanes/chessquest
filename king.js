@@ -67,12 +67,13 @@ function royal(i){
  const list=legal(s).filter(m=>m.a===a);
  const grid=paint(s.board,n=>{
  const m=list.find(m=>m.b===n);
+ attempt("royal"+i,!!m&&n===b);
  if(!m||n!==b){say('Try '+square(b)+'. '+tip);return}
  const next=advance(s,m);
  paint(next.board,()=>{},[b]);
- done('royal'+i,()=>royal(i));say(why);
- if(page!==6&&i+1<royalLessons.length)control('Next lesson →',()=>royal(i+1))
+ done('royal'+i,()=>royal(i));if(page===8)return;say(why);
+ if(page!==6&&page!==8&&i+1<royalLessons.length)control('Next lesson →',()=>royal(i+1))
  },[],a);
  say(tip);
- control('Hint',()=>grid.children[b].classList.add('mark'),'purple')
+ control('Hint',()=>{usedHint("royal"+i);grid.children[b].classList.add("mark")},'purple')
 }

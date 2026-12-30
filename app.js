@@ -10,7 +10,8 @@ const $=s=>document.querySelector(s), main=$('main'), modal=$('dialog'), player=
 const key='chessquest:1';
 let data=JSON.parse(localStorage.getItem(key)||'null')||{players:[{name:'Explorer',avatar:0,seen:[]}],active:0};
 let me=data.players[data.active],page=0;
-const save=()=>localStorage.setItem(key,JSON.stringify(data));
+let lastSaved=localStorage.getItem(key);
+function save(){const json=JSON.stringify(data);if(json!==lastSaved){localStorage.setItem(key,json);lastSaved=json}}
 function art(i,size=80){
  const f=friends[i];
  return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 100 100">
@@ -36,7 +37,7 @@ modal.addEventListener('pointerdown',e=>{
  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close();
 });
 player.onclick=()=>{
- show('<small>ChessQuest · v1.9</small><h2>Who’s playing?</h2><section></section><button class="purple" id="add">+ New player</button><button id="edit">Edit my profile</button><p>Profiles stay on this device.</p>');
+ show('<small>ChessQuest · v2.0</small><h2>Who’s playing?</h2><section></section><button class="purple" id="add">+ New player</button><button id="edit">Edit my profile</button><button id="parents">Parent dashboard</button><p>Profiles stay on this device.</p>');
  data.players.forEach((p,i)=>{
  const b=document.createElement('button');
  b.innerHTML=art(p.avatar,36)+'<b></b>'+(p===me?' ✓':'');
@@ -46,6 +47,7 @@ player.onclick=()=>{
  });
  $('#add').onclick=()=>profile(false);
  $('#edit').onclick=()=>profile(true);
+ $("#parents").onclick=()=>{modal.close();go(9)};
 };
 function profile(edit){
  let avatar=edit?me.avatar:0;
@@ -81,6 +83,8 @@ function render(target){
  $('nav').innerHTML=['Home','Board','Friends','Learn','Play'].map((label,i)=>`<button aria-current="${page===i}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="${paths[i]}"/></svg>${label}</button>`).join('');
  document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>go(i));
  if(page===7)return kingdom();
+ if(page===8)return dailyPage();
+ if(page===9)return parents();
  if(page===6)return adventure();
  if(page===5)return battle();
  if(page===1)return board(target);
@@ -93,6 +97,7 @@ function render(target){
  const shortcuts=document.createElement("div");shortcuts.className="shortcuts";
  shortcuts.innerHTML="<button id=journey>⚑ Adventure</button><button id=realm>♛ My Kingdom</button>";
  $(".hero").after(shortcuts);$("#journey").onclick=()=>go(6);$("#realm").onclick=()=>go(7)
+ const daily=document.createElement("button");daily.className="lesson";daily.innerHTML=art(0,40)+"<div>Daily adventure<small>"+(me.day?.date===dayKey()?me.day.finished.length:0)+" of 3 complete</small></div>→";daily.onclick=()=>go(8);shortcuts.after(daily);
  }
  if(page===0)battleLink();
  main.querySelectorAll('.card').forEach((b,i)=>b.onclick=()=>meet(i))

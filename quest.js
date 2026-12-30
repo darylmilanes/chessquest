@@ -35,8 +35,10 @@ function control(text,fn,css='gold'){
  const b=document.createElement('button');b.textContent=text;b.className=css;b.onclick=fn;$('#controls').append(b);return b
 }
 function done(key,replay){
+ recordWin(key);
  const before=starsEarned();
  me.wins??={};me.wins[key]=(me.wins[key]||0)+1;save();
+ if(page===8){dailyPage();window.scrollTo(0,0);return}
  if(page===6&&missionComplete(key)){rewardNotice(before,key);return}
  $('progress').value=$('progress').max;
  $('.quest b').textContent='✓';
@@ -65,7 +67,8 @@ function recognize(){
  let solved=false;
  main.querySelectorAll('.card').forEach((b,j)=>b.onclick=()=>{
  if(solved)return;
- if(j!==id){say('That’s '+friends[j][0]+'. Look for the '+friends[id][1]+'.');return}
+ if(j!==id){attempt("names",false);say('That’s '+friends[j][0]+'. Look for the '+friends[id][1]+'.');return}
+ attempt("names",true);
  solved=true;b.setAttribute('aria-pressed','true');
  me.seen=[...new Set([...me.seen,id])];save();
  if(i===5)return done('names',recognize);
@@ -83,13 +86,14 @@ function arrange(){
  const p=order[i],targets=setup.flatMap((v,n)=>v===p&&board[n]==null?[n]:[]);
  frame('Set up',count,32);
  const grid=paint(board,(n,b)=>{
+ attempt("army",targets.includes(n));
  if(!targets.includes(n)){say('Try another square. '+tips[p%6]);b.classList.add('bad');return}
  board[n]=p;
  if(count===31){paint(board,()=>{});return done('army',arrange)}
  step(i+(targets.length===1?1:0),count+1)
  });
  say('Place '+titleOf(p)+' '+glyph(p)+'. '+tips[p%6]);
- control('Show me',()=>targets.forEach(n=>grid.children[n].classList.add('mark')),'purple')
+ control('Show me',()=>{usedHint("army");targets.forEach(n=>grid.children[n].classList.add("mark"))},'purple')
  }
  step(0,0)
 }
@@ -157,6 +161,7 @@ function practice(id){
  function draw(){
  const grid=paint(board,n=>{
  if(demo)return;
+ attempt("move"+id,n===b);
  if(n!==b){say(moves(board,a).includes(n)?'Good move! Now try '+square(b)+'.':tip+' Try '+square(b)+'.');return}
  paint(moved(board,a,b),()=>{},[b]);$('#controls').replaceChildren();
  if(i+1===rounds.length)return done('move'+id,()=>practice(id));
@@ -269,9 +274,10 @@ function game(j){
  const q=puzzle(j,r);
  function draw(count){
  frame(games[j][1],count,3);
- const legal=moves(q.board,q.a);
+ const legal=long?moves(q.board,q.a):[];
  const options=long?legal:q.answers;
  const grid=paint(q.board,(n,b)=>{
+ attempt("game"+j,options.includes(n));
  if(!options.includes(n)){
  b.classList.add('bad');say(long?(j===5?'Walk straight into empty squares. Capture diagonally.':rules[games[j][0]]):q.explain);return
  }
@@ -300,6 +306,7 @@ function game(j){
  },[],q.a,q.items);
  say(q.prompt+(j===10?' '+q.explain:''));
  control('Hint',()=>{
+ usedHint("game"+j);
  options.forEach(n=>grid.children[n].classList.add('mark'));
  say(long?'Green squares show where you can move.':q.explain)
  },'purple')
