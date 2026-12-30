@@ -3,7 +3,7 @@ const friends=[
  ['Rocky','Rook','My castle towers stand in the corners.','#bedfff','#81b8ec','M26 60L19 15H32V26H43V15H57V26H68V15H81L74 60Z'],
  ['Niko','Knight','Look for my horse ears next to the rook.','#ffcacc','#ee919c','M23 57L18 42L37 23L35 8L51 17L64 8Q83 35 73 64H41L45 51Z'],
  ['Benny','Bishop','I wear a pointed hat with a little cut in it.','#bfead3','#73c69f','M32 61Q11 36 50 9L61 19L49 34L66 24Q83 46 67 61Z'],
- ['Bella','Queen','My crown has many points. I start on my own color.','#e2ccff','#b38de5','M28 60L15 13L36 27L50 6L64 27L85 13L72 60Z'],
+ ['Bella','Queen','My crown has rounded tips. I start on my own color.','#e2ccff','#b38de5','M28 60L14 20Q12 3 25 13L36 23Q36 4 50 4T64 23L75 13Q88 3 86 20L72 60Z'],
  ['Leo','King','Look for the cross on my crown. Keep me safe!','#ffcfac','#f59868','M31 61L20 26H45V19H37V10H45V3H55V10H63V19H55V26H80L69 61Z']
 ];
 const $=s=>document.querySelector(s), main=$('main'), modal=$('dialog'), player=$('#player');
@@ -37,7 +37,7 @@ modal.addEventListener('pointerdown',e=>{
  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close();
 });
 player.onclick=()=>{
- show('<small>ChessQuest · v2.3</small><h2>Who’s playing?</h2><section></section><button class="purple" id="add">+ New player</button><button id="edit">Edit my profile</button><p>Profiles stay on this device.</p>');
+ show('<small>ChessQuest · v2.4</small><h2>Who’s playing?</h2><section></section><button class="purple" id="add">+ New player</button><button id="edit">Edit my profile</button><p>Profiles stay on this device.</p>');
  data.players.forEach((p,i)=>{
  const b=document.createElement('button');
  b.innerHTML=art(p.avatar,36)+'<b></b>'+(p===me?' ✓':'');
@@ -83,6 +83,7 @@ function learn(){
  heading('Pick a piece',go);
  main.insertAdjacentHTML('beforeend','<p>Watch it move. Then try it yourself!</p>'+cards(true));
  main.querySelectorAll('.card').forEach((b,i)=>b.onclick=()=>lessonBoard(i))
+ actionMenu("Take a piece","Learn to capture",2,captureMenu)
 }
 function boardPage(title,back,id){
  heading(title,back);
@@ -94,35 +95,68 @@ function action(text,fn,style=''){
  $('.actions').append(b);return b
 }
 const basics=['Go forward one square. On your first turn you can go two.','Go straight up, down or across.','Jump two squares, then one to the side.','Slide along a diagonal.','Go straight or diagonally.','Take one safe step in any direction.'];
-function lessonBoard(id,capture=false){
- boardPage(friends[id][1],learn,id);
- const a=id===0?(capture?36:52):35;
+// Place a named target and a different piece, then verify the capture is legal.
+function captureTask(id){
+ const a=pick([26,27,28,29,34,35,36,37,42,43,44,45]);
  const board=position({[a]:id});
- if(capture)board[27]=6;
- const choices=moves(board,a).filter(b=>!capture||b===27).map(b=>({a,b}));
- const sample=choices.find(m=>m.b===(capture?27:[44,11,18,14,38,28][id]));
- const prompt=capture?'Pawns take pieces one step diagonally.':basics[id];
- function ready(){
- const ui=chessBoard(board,choices,m=>{
- chessBoard(moved(board,a,m.b),[],()=>{},message,[a,m.b]);
- $('.actions').replaceChildren();
- if(demo){
- message('Your turn! '+prompt);
- action('Try it',ready,'gold')
- }else{
- message('Well done! '+prompt);
- action('Again',ready);
- if(id===0&&!capture)action('Take a pawn',()=>lessonBoard(0,true),'purple');
- else action('Pick a piece',learn,'purple')
- }
- },message);
+ const b=pick(reach(board,a,true).filter(n=>n>=8&&n<56));
+ const target=pick([6,7,8,9,10]);
+ board[b]=target;
+ const other=pick([7,8,9,10].filter(p=>p!==target));
+ const safe=indices.filter(n=>n!==a&&n!==b&&moves(Object.assign(board.slice(),{[n]:other}),a).includes(b));
+ board[pick(safe)]=other;
+ return {a,b,board,target}
+}
+function captureMenu(){
+ heading('Take a piece',learn);
+ main.insertAdjacentHTML('beforeend','<p>Which piece will you use?</p>'+cards(true));
+ main.querySelectorAll('.card').forEach((b,i)=>b.onclick=()=>lessonBoard(i,true))
+}
+function lessonBoard(id,capture=false){
+ boardPage(friends[id][1],capture?captureMenu:learn,id);
+ const task=capture?captureTask(id):null;
+ if(task){const example=$(".note svg");example.outerHTML=pieceSVG(task.target)}
+ let a=task?.a??(id===0?52:35),board=task?.board??position({[a]:id});
+ me.guided??={};
+ const guided=()=>!capture&&(me.guided[id]||0)<3;
+ const choices=()=>moves(board,a).filter(n=>!capture||n===task.b).map(b=>({a,b}));
+ const prompt=()=>capture?'Take the black '+friends[task.target%6][1].toLowerCase()+' with your '+friends[id][1].toLowerCase()+'.':
+ guided()?basics[id]+' '+((me.guided[id]||0)+1)+'/3':'Your turn! Where can the '+friends[id][1].toLowerCase()+' go?';
+ const mode={hints:guided(),retry:capture?'Try again. '+prompt():'Try a different square.'};
  let demo=false;
- ui.select(a);message(prompt);
+ const ui=chessBoard(board,choices(),arrived,message,[],-1,mode);
+ ui.select(a);message(prompt());controls(false);
+ function controls(again){
  $('.actions').replaceChildren();
- action('Show me',()=>{if(ui.available()){demo=true;ui.slide(sample)}},'purple');
- action('Try another piece',learn)
+ if(again)action('Again',()=>{if(ui.available()){message(prompt());controls(false)}},'gold');
+ if(guided())action('Show me',()=>{
+ if(!ui.available())return;
+ demo=true;ui.slide(pick(choices()))
+ },'purple');
+ if(!capture)action('Take a piece',()=>lessonBoard(id,true))
  }
- ready()
+ function arrived(m){
+ if(demo){
+ demo=false;
+ ui.resume(moved(board,a,m.b),[],-1,false);
+ $('.actions').replaceChildren();message('Your turn! '+basics[id]);
+ action('Try it',()=>{ui.resume(board,choices(),a,true);message(prompt());controls(false)},'gold');
+ return
+ }
+ board=moved(board,a,m.b);a=m.b;
+ if(guided()){me.guided[id]=(me.guided[id]||0)+1;save()}
+ if(capture||a<8&&id===0){
+ ui.resume(board,[],-1,false);
+ message(capture?'Well done! You took the '+friends[task.target%6][1].toLowerCase()+'!':'You made it! A pawn can become a queen here.');
+ $('.actions').replaceChildren();
+ action(capture?'Next capture':'New pawn',()=>lessonBoard(id,capture),'gold');
+ action('Pick a piece',capture?captureMenu:learn);
+ celebrate(capture?'Captured!':'Promotion!',true);return
+ }
+ ui.resume(board,choices(),a,guided());
+ message(guided()?prompt():'Nice move! Keep going on your own.');
+ controls(true)
+ }
 }
 function playMenu(){
  heading('Play chess',go);
@@ -156,6 +190,8 @@ function matchBoard(){
  game.s=next;game.last=[m.a,m.b];
  if(finish)game.end=finish==='Checkmate'?'Checkmate! '+side+' wins.':'Draw • '+finish;
  save();matchBoard()
+ const event=finish||(checked(next)?'Check!':m.promote?'Promotion!':m.castle!=null?'Castled!':m.pass||s.board[m.b]!=null?'Captured!':'');
+ if(event)celebrate(event==='Checkmate'?'Checkmate!':event==='Stalemate'?'Stalemate • Draw':finish?'Draw':event,event==='Checkmate'||!finish&&!checked(next))
  }
  function arrived(m){
  if(!m.promote||bot)return commit(m);
@@ -173,7 +209,7 @@ function matchBoard(){
  if(bot){
  message('Watch Pip’s move.');
  const move=pick(list);
- setTimeout(()=>ui.slide(move),600);
+ setTimeout(()=>ui.slide(move),check?1250:800);
  return
  }
  message((check?'Check! Protect your king. ':'')+side+' to move. Tap or drag a piece.');
@@ -182,8 +218,26 @@ function matchBoard(){
  message('Try the '+friends[s.board[m.a]%6][1].toLowerCase()+'. Move it to green.')
  },'purple');
  if(s.quiet>=100||game.keys.filter(x=>x===game.keys.at(-1)).length>=3){
- action('Claim draw',()=>{if(!ui.available())return;game.end='Draw';save();matchBoard()})
+ action('Claim draw',()=>{if(!ui.available())return;game.end='Draw';save();matchBoard();celebrate('Draw')})
  }
 }
 go();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js');
+function celebrate(label,stars=false){
+ const board=$('.board');
+ const banner=document.createElement('div');
+ banner.className='event'+(stars?' stars':'');
+ banner.textContent=label;banner.setAttribute('role','status');
+ board.append(banner);
+ setTimeout(()=>banner.remove(),1450)
+}
+function intro(){
+ const el=$('#intro');
+ el.hidden=false;
+ el.getAnimations().forEach(a=>{a.currentTime=0;a.play()});
+ clearTimeout(intro.timer);
+ intro.timer=setTimeout(()=>{el.hidden=true},1450)
+}
+intro();
+window.addEventListener('pageshow',e=>{if(e.persisted)intro()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)intro()});
