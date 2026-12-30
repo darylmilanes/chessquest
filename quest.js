@@ -210,6 +210,7 @@ const games=[
 function arcade(){
  main.innerHTML='<small>ChessQuest Arcade</small><h1>Play and Discover</h1>';
  battleLink();
+ cupLink();
  tacticsLink();
  adventureLink();
  games.forEach(([i,name,sub],j)=>lesson('game'+j,i,name,sub,()=>game(j)))

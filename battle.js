@@ -5,6 +5,8 @@ function battle(){
  stopComputer();
  main.innerHTML='<small>Ready for Battle</small><h1>Chess table</h1>';
  if(me.match)lesson('resume',1,me.match.result?'View last game':'Resume game',me.match.log.length+' moves played',table);
+ cupLink();
+ if(me.replays?.length)lesson("library",3,"Match replays","Review the last 12 saved matches",archive);
  coachingSwitch();
  lesson('local',2,'Two players','Pass the device after each turn',localSetup);
  opponentMenu();
@@ -22,22 +24,25 @@ function localSetup(){
  $('#rotate').onclick=e=>{auto=!auto;e.target.textContent='Auto-flip '+(auto?'on':'off');e.target.setAttribute('aria-pressed',auto)};
  $('#begin').onclick=()=>startGame([$('#light').value.trim()||'White',$('#dark').value.trim()||'Black'],auto)
 }
-function startGame(names,auto=false,bot=null){
+function startGame(names,auto=false,bot=null,cup=null){
  if(me.match&&!me.match.result&&me.match.log.length){
  show('<h2>Replace your game?</h2><p>Your unfinished match will be lost.</p><button class="purple" id="replace">Start new game</button>');
- $('#replace').onclick=()=>newMatch(names,auto,bot)
- }else newMatch(names,auto,bot)
+ $('#replace').onclick=()=>newMatch(names,auto,bot,cup)
+ }else newMatch(names,auto,bot,cup)
 }
-function newMatch(names,auto,bot){
+function newMatch(names,auto,bot,cup){
+ if(cup!=null)page=5;
  modal.close();
  const s=state();
- me.match={names,auto,bot,s,flip:false,log:[],keys:[signature(s,legal(s))]};
+ me.match={names,auto,bot,cup,s,flip:false,log:[],keys:[signature(s,legal(s))]};
  save();table()
 }
 function result(g,reason,winner){
+ if(g.result)return;
  if(g.bot!=null&&winner===0){me.crowns??={};me.crowns[g.bot]=(me.crowns[g.bot]||0)+1}
  g.result=winner==null?'Draw • '+reason:g.names[winner]+' wins • '+reason;
  me.history=[g.names.join(' vs ')+' — '+g.result,...(me.history||[])].slice(0,12);
+ storeMatch(g,winner);
  save()
 }
 function playMove(m){
@@ -96,7 +101,7 @@ function table(){
  say(from<0?status:titleOf(s.board[from])+' on '+square(from)+' • Tap a green square.')
  }
  draw();
- if(g.result){control('New game',battle);if(g.bot!=null)control('Rematch',()=>newMatch(g.names,false,g.bot),'purple');return}
+ if(g.result){control(g.cup!=null?"Cup standings":"New game",g.cup!=null?()=>go(11):battle);if(g.log.length)control("Replay",()=>review(g,table),"purple");if(g.bot!=null&&g.cup==null)control("Rematch",()=>newMatch(g.names,false,g.bot),"");return}
  if(thinking){computerTurn(g,list);return}
  function confirmEnd(label,reason,winner){
  show('<h2>'+label+'</h2><p></p><button id="yes" class="purple">Confirm</button>');

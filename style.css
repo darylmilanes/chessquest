@@ -67,3 +67,8 @@ nav{gap:0}nav button{padding-inline:1px}
 .album .card{font-size:12px;padding:10px 6px;justify-content:flex-start}
 .sticker{font-size:38px;filter:drop-shadow(0 3px white);padding-bottom:8px}
 .record{padding:12px 0;border-bottom:1px solid #e4dccf}.record strong{font-size:18px}.record small{letter-spacing:0;text-transform:none}
+.certificate svg{width:100%;height:auto}
+dialog:has(.certificate){width:min(94%,800px)}
+.download{display:block;border-radius:15px;background:#6421b7;color:white;padding:14px;text-decoration:none}
+.quest input[type=range]{width:100%;accent-color:#6421b7}
+button:disabled{opacity:.55;cursor:default}
