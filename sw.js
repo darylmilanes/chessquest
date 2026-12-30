@@ -1,4 +1,4 @@
-const cacheName='chessquest-1.2';
+const cacheName='chessquest-1.3';
 self.oninstall=e=>e.waitUntil(caches.open(cacheName).then(c=>c.addAll(['./','index.html','quest.js','app.js','style.css','manifest.webmanifest','favicon.ico','icon-192.png','icon-512.png'])));
 self.onactivate=e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('chessquest-')&&k!==cacheName).map(k=>caches.delete(k)))).then(()=>clients.claim()));
 self.onfetch=e=>{

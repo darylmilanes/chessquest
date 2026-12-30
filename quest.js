@@ -182,3 +182,122 @@ function practice(id){
  }
  round(0)
 }
+const games=[
+ [1,'Rook’s Apple Hunt','Gather three apples in straight lines.'],
+ [2,'Knight’s Treasure Hunt','Jump to three treasure stars.'],
+ [3,'Bishop’s Crystal Quest','Collect three crystals diagonally.'],
+ [4,'Queen’s Rescue','Reach all three hearts.'],
+ [5,'Protect the King','Escape a rook’s attack.'],
+ [0,'Pawn’s Big Dream','Reach the last rank and promote.'],
+ [2,'Capture Quest','Catch an enemy piece.'],
+ [1,'Danger Detector','Spot the squares under attack.'],
+ [3,'Fix the Kingdom','Put missing pieces back.'],
+ [4,'Checkmate Hero','Trap the king in one move.'],
+ [0,'Smart Exchange','Choose the most valuable capture.'],
+ [5,'Chess Detective','Spot the impossible move.']
+];
+function arcade(){
+ main.innerHTML='<small>ChessQuest Arcade</small><h1>Play and Discover</h1>';
+ games.forEach(([i,name,sub],j)=>lesson('game'+j,i,name,sub,()=>game(j)))
+}
+const indices=Array.from({length:64},(_,n)=>n);
+function mate(board){
+ const king=board.indexOf(11);
+ return king>=0&&threatened(board,king,false)&&!board.some((p,n)=>p>=6&&moves(board,n).length)
+}
+function puzzle(j,r){
+ let a=pick([26,27,28,34,35,36]),id=games[j][0],board=position({[a]:id});
+ let choices=[],answers=[],prompt='',items={},explain='',move=true;
+ if(j<4){
+ const path=[a];
+ for(let k=0;k<3;k++){
+ const n=pick(moves(position({[path[k]]:id}),path[k]).filter(s=>!path.includes(s)));
+ path.push(n);items[n]=['🍎','★','♦','♥'][j]
+ }
+ return {a,board,items,prompt:games[j][2]+' '+rules[id],move}
+ }
+ if(j===4){
+ board[a-24]=7;answers=moves(board,a);prompt='The rook gives check! Tap a safe step.';explain='The rook attacks along its file.'
+ }
+ if(j===5){
+ a=24+pick([1,2,3,4,5,6]);board=position({[a]:0,[a-8]:6,[a-7]:7});
+ return {a,board,items,prompt:'Capture diagonally, then walk to rank 8.',move}
+ }
+ if(j===6){
+ id=[2,1,3][r];board[a]=id;
+ const [good,bad]=[pick(moves(board,a)),pick(indices.filter(n=>n!==a&&!moves(board,a).includes(n)))];
+ board[good]=6;board[bad]=6;answers=[good];prompt='Which pawn can the '+friends[id][1]+' capture?';explain=rules[id]
+ }
+ if(j===7||j===11){
+ id=(j===7?[1,3,2]:[4,2,5])[r];board[a]=id+(j===7?6:0);
+ const legal=moves(board,a),other=indices.filter(n=>n!==a&&!legal.includes(n));
+ const odd=pick(j===7?legal:other);
+ choices=shuffle([odd,...shuffle(j===7?other:legal).slice(0,2)]);
+ answers=[odd];move=false;
+ prompt=j===7?'Which dot does the black '+friends[id][1]+' attack?':'Which dot can the '+friends[id][1]+' NOT reach in one move?';
+ explain=rules[id]
+ }
+ if(j===8){
+ board=setup.slice();choices=shuffle([0,1,2,3,4,8,56,57,58,59,60,48]).slice(0,3);
+ choices.forEach(n=>board[n]=null);answers=[pick(choices)];a=-1;move=false;
+ prompt='Where does the '+titleOf(setup[answers[0]])+' belong?';explain=friends[setup[answers[0]]%6][2]
+ }
+ if(j===9){
+ const flip=n=>n^(r===0?0:r===1?7:56);
+ a=flip(17);board=position({[flip(0)]:11,[flip(18)]:5,[a]:4});
+ answers=moves(board,a).filter(n=>mate(moved(board,a,n)));
+ prompt='Move the queen to checkmate. Leave no safe escape!';explain='Put the queen beside the black king where your king protects her.'
+ }
+ if(j===10){
+ id=[0,2,3][r];board[a]=id;
+ const x=pick(reach(board,a,true)),y=pick(reach(board,a,true).filter(n=>n!==x&&!reach(position({[x]:[9,7,9][r]}),x,true).includes(n)&&!reach(position({[n]:6}),n,true).includes(x)));board[x]=[9,7,9][r];board[y]=6;
+ answers=[x];prompt='Both captures are safe. Which wins more points?';explain='Pawn 1 • Bishop 3 • Rook 5 • Queen 9'
+ }
+ choices.forEach(n=>items[n]='●');
+ return {a,board,answers,prompt,move,items,explain}
+}
+function game(j){
+ const long=j<4||j===5;
+ function start(r){
+ const q=puzzle(j,r);
+ function draw(count){
+ frame(games[j][1],count,3);
+ const legal=moves(q.board,q.a);
+ const options=long?legal:q.answers;
+ const grid=paint(q.board,(n,b)=>{
+ if(!options.includes(n)){
+ b.classList.add('bad');say(long?(j===5?'Walk straight into empty squares. Capture diagonally.':rules[games[j][0]]):q.explain);return
+ }
+ if(q.move){q.board=moved(q.board,q.a,n);q.a=n}
+ if(j===8)q.board[n]=setup[n];
+ if(long){
+ if(q.items[n]||j===5)count++;
+ delete q.items[n];
+ if(count<3)return draw(count)
+ }else q.items={};
+ $('#controls').replaceChildren();
+ paint(q.board,()=>{},[n]);
+ const finish=()=>done('game'+j,()=>game(j));
+ if(j===5){
+ say('You made it! Choose your new piece.');
+ const row=document.createElement('div');row.className='row';
+ for(const id of [4,1,3,2]){
+ const choice=document.createElement('button');choice.textContent=glyph(id);choice.style.fontSize='28px';choice.setAttribute('aria-label',titleOf(id));
+ choice.onclick=()=>{q.board[n]=id;paint(q.board,()=>{},[n]);finish()};row.append(choice)
+ }
+ $('#controls').append(row);return
+ }
+ if(long||r===2)return finish();
+ say(j===9?'Checkmate! The queen is protected.':j===10?q.explain:'That’s right! '+(q.explain||''));
+ control('Next challenge →',()=>start(r+1))
+ },[],q.a,q.items);
+ say(q.prompt+(j===10?' '+q.explain:''));
+ control('Hint',()=>{
+ options.forEach(n=>grid.children[n].classList.add('mark'));
+ say(long?'Green squares show where you can move.':q.explain)
+ },'purple')
+ }
+ draw(r)
+ }
+ start(0)
+}

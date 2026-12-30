@@ -44,3 +44,9 @@ nav button{min-width:0;flex:1}
 .quest .row button{font-size:13px}.quest .gold{margin:16px auto}
 .piece{font:54px serif}.quest progress{accent-color:#7535be;width:100%}
 @media(prefers-reduced-motion:no-preference){.flash{animation:pulse .7s infinite alternate}@keyframes pulse{to{box-shadow:inset 0 0 0 5px #138669}}}
+nav{gap:0}nav button{padding-inline:1px}
+.quest .row small{letter-spacing:0}
+.quest .board .collect{font-size:min(5.5vw,3.6vh)}
+.quest .board button{padding:0}
+.quest .board button em{font-size:8px}
+@media(max-width:380px){.quest .board button em{font-size:7px}}
